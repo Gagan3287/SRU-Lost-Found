@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { fetchStats } from "../api/client";
 import StatsCounter from "../components/StatsCounter";
 import SearchBar from "../components/SearchBar";
@@ -7,13 +7,25 @@ import FAQWidget from "../components/FAQWidget";
 
 export default function HeroPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [stats, setStats] = useState({ total_reunited: 0, active_lost: 0, active_found: 0 });
   const [search, setSearch] = useState("");
   const [activeTab, setActiveTab] = useState("lost");
 
+  // Refetch stats every time this page is navigated to (location.key changes on
+  // each React Router visit, even for same-path client-side navigations).
   useEffect(() => {
     fetchStats().then(setStats).catch(() => { });
-  }, []);
+
+    // Also refetch when the user returns to this browser tab.
+    const onVisible = () => {
+      if (document.visibilityState === "visible") {
+        fetchStats().then(setStats).catch(() => { });
+      }
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [location.key]);
 
   const handleSearch = (val) => {
     setSearch(val);

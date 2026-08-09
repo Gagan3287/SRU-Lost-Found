@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -9,7 +9,10 @@ router = APIRouter(prefix="/stats", tags=["stats"])
 
 
 @router.get("", response_model=StatsRead)
-def get_stats(db: Session = Depends(get_db)):
+def get_stats(response: Response, db: Session = Depends(get_db)):
+    # Prevent browser/proxy from caching stats — they must always reflect live DB counts.
+    response.headers["Cache-Control"] = "no-store"
+
     active_lost = (
         db.query(Item)
         .filter(Item.status == ItemStatus.active, Item.type == ItemType.lost)

@@ -48,7 +48,7 @@ export const resolveItem = (id, payload) =>
 // ─── Stats ────────────────────────────────────────────────────────────────────
 
 export const fetchStats = () =>
-  client.get("/stats").then((r) => r.data);
+  client.get("/stats", { headers: { "Cache-Control": "no-store" } }).then((r) => r.data);
 
 // ─── Reports ─────────────────────────────────────────────────────────────────
 

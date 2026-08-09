@@ -21,6 +21,8 @@ class FlexUUID(str):
 # ── Item Schemas ──────────────────────────────────────────────────────────
 
 class ItemCreate(BaseModel):
+    model_config = {"protected_namespaces": ()}
+
     type: str
     category: str
     custom_item_name: Optional[str] = None
@@ -57,7 +59,7 @@ class ItemRead(BaseModel):
     created_at: datetime
     expires_at: datetime
 
-    model_config = {"from_attributes": True}
+    model_config = {"from_attributes": True, "protected_namespaces": ()}
 
     @field_validator("id", mode="before")
     @classmethod
@@ -67,6 +69,7 @@ class ItemRead(BaseModel):
 
 class ItemReadWithToken(ItemRead):
     """Returned only on creation — includes manage_token."""
+    model_config = {"from_attributes": True, "protected_namespaces": ()}
     manage_token: Any
 
     @field_validator("manage_token", mode="before")

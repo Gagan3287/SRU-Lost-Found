@@ -106,3 +106,38 @@ class ReportCreate(BaseModel):
     item_id: Optional[str] = None
     reported_contact: Optional[str] = None
     description: str = Field(..., min_length=10, max_length=2000)
+
+
+# ── Returned Item Schemas ─────────────────────────────────────────────────
+
+class AdminReturnedItemRead(BaseModel):
+    id: str
+    original_item_id: str
+    type: str
+    category: str
+    custom_item_name: Optional[str] = None
+    block: str
+    room: Optional[str] = None
+    date_occurred: date
+    time_occurred: str
+    poster_contact: str
+    claimer_roll_no: Optional[str] = None
+    claimer_contact: Optional[str] = None
+    resolved_at: datetime
+    expires_at: datetime
+
+    model_config = {"from_attributes": True, "protected_namespaces": ()}
+
+    @field_validator("id", mode="before")
+    @classmethod
+    def coerce_id(cls, v):
+        return str(v) if v is not None else v
+
+
+class AdminPaginatedReturnedItems(BaseModel):
+    returned_items: List[AdminReturnedItemRead]
+    total: int
+    page: int
+    limit: int
+    pages: int
+

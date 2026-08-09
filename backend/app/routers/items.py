@@ -8,7 +8,7 @@ from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import Item, ItemStatus, ItemType
+from app.models import Item, ItemStatus, ItemType, ReturnedItem
 from app.schemas import ItemRead, ItemReadWithToken, PaginatedItems, ResolveRequest
 from app.cloudinary_utils import upload_image
 
@@ -141,10 +141,21 @@ def resolve_item(
     if stored_token != given_token:
         raise HTTPException(403, "Invalid manage token")
 
-    item.claimer_roll_no = body.claimer_roll_no
-    item.claimer_contact = body.claimer_contact
-    item.status = ItemStatus.resolved
-    db.commit()
+    returned_item = ReturnedItem(
+        original_item_id=str(item.id),
+        type=item.type.value if hasattr(item.type, "value") else str(item.type),
+        category=item.category,
+        custom_item_name=item.custom_item_name,
+        block=item.block,
+        room=item.room,
+        date_occurred=item.date_occurred,
+        time_occurred=item.time_occurred,
+        poster_contact=item.contact_number,
+        claimer_roll_no=body.claimer_roll_no,
+        claimer_contact=body.claimer_contact,
+        resolved_at=datetime.now(timezone.utc),
+    )
+    db.add(returned_item)
 
     db.delete(item)
     db.commit()

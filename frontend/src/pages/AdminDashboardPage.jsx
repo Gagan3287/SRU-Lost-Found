@@ -5,10 +5,12 @@ import {
   deleteAdminItem,
   fetchAdminReports,
   deleteAdminReport,
+  fetchAdminReturnedItems,
+  deleteAdminReturnedItem,
 } from "../api/client";
 
 export default function AdminDashboardPage() {
-  const [activeTab, setActiveTab] = useState("items"); // "items" | "reports"
+  const [activeTab, setActiveTab] = useState("items"); // "items" | "reports" | "returned"
   const [token, setToken] = useState("");
   const navigate = useNavigate();
 
@@ -37,6 +39,18 @@ export default function AdminDashboardPage() {
   // Dismiss modal state for reports
   const [reportToDismiss, setReportToDismiss] = useState(null);
   const [dismissingReport, setDismissingReport] = useState(false);
+
+  // ── Returned Items state ───────────────────────────────────────────────────
+  const [returnedItems, setReturnedItems] = useState([]);
+  const [returnedLoading, setReturnedLoading] = useState(false);
+  const [returnedError, setReturnedError] = useState("");
+  const [returnedPage, setReturnedPage] = useState(1);
+  const [returnedTotalPages, setReturnedTotalPages] = useState(1);
+  const [returnedTotalCount, setReturnedTotalCount] = useState(0);
+
+  // Deletion modal state for returned items
+  const [returnedToDelete, setReturnedToDelete] = useState(null);
+  const [deletingReturned, setDeletingReturned] = useState(false);
 
   // Check auth on mount
   useEffect(() => {
@@ -94,12 +108,35 @@ export default function AdminDashboardPage() {
     }
   }, [token, reportsPage]);
 
+  // Load Returned Items
+  const loadReturnedItems = useCallback(async () => {
+    if (!token) return;
+    setReturnedLoading(true);
+    setReturnedError("");
+    try {
+      const data = await fetchAdminReturnedItems(token, {
+        page: returnedPage,
+        limit: 15,
+      });
+      setReturnedItems(data.returned_items || []);
+      setReturnedTotalPages(data.pages || 1);
+      setReturnedTotalCount(data.total || 0);
+    } catch (err) {
+      if (err.response?.status !== 401) {
+        setReturnedError("Failed to load returned items. Please try refreshing.");
+      }
+    } finally {
+      setReturnedLoading(false);
+    }
+  }, [token, returnedPage]);
+
   useEffect(() => {
     if (token) {
       if (activeTab === "items") loadItems();
       else if (activeTab === "reports") loadReports();
+      else if (activeTab === "returned") loadReturnedItems();
     }
-  }, [token, activeTab, loadItems, loadReports]);
+  }, [token, activeTab, loadItems, loadReports, loadReturnedItems]);
 
   // Logout handler
   const handleLogout = () => {
@@ -134,6 +171,21 @@ export default function AdminDashboardPage() {
       alert("Failed to dismiss report: " + (err.response?.data?.detail || err.message));
     } finally {
       setDismissingReport(false);
+    }
+  };
+
+  // Delete returned item handler
+  const confirmDeleteReturnedItem = async () => {
+    if (!returnedToDelete || !token) return;
+    setDeletingReturned(true);
+    try {
+      await deleteAdminReturnedItem(token, returnedToDelete.id);
+      setReturnedToDelete(null);
+      loadReturnedItems();
+    } catch (err) {
+      alert("Failed to delete returned item: " + (err.response?.data?.detail || err.message));
+    } finally {
+      setDeletingReturned(false);
     }
   };
 
@@ -190,6 +242,12 @@ export default function AdminDashboardPage() {
             onClick={() => setActiveTab("reports")}
           >
             🚩 Unusual Reports {activeTab === "reports" && reportsTotalCount > 0 ? `(${reportsTotalCount})` : ""}
+          </button>
+          <button
+            className={`admin-tab-btn ${activeTab === "returned" ? "active" : ""}`}
+            onClick={() => setActiveTab("returned")}
+          >
+            🤝 Returned Items {activeTab === "returned" && returnedTotalCount > 0 ? `(${returnedTotalCount})` : ""}
           </button>
         </div>
 
@@ -445,6 +503,113 @@ export default function AdminDashboardPage() {
             )}
           </div>
         )}
+
+        {/* ─── TAB 3: RETURNED ITEMS ─────────────────────────────────────────── */}
+        {activeTab === "returned" && (
+          <div className="admin-tab-pane">
+            {returnedError && <div className="admin-alert admin-alert-danger">{returnedError}</div>}
+
+            {returnedLoading ? (
+              <div className="admin-loading">Loading returned items...</div>
+            ) : returnedItems.length === 0 ? (
+              <div className="admin-empty-state">
+                <p>No returned items logged yet.</p>
+              </div>
+            ) : (
+              <>
+                <div className="table-responsive">
+                  <table className="admin-table">
+                    <thead>
+                      <tr>
+                        <th>Type / Category</th>
+                        <th>Item &amp; Poster Details</th>
+                        <th>Location</th>
+                        <th>Date Occurred</th>
+                        <th>Claimer Info</th>
+                        <th>Resolved Date</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {returnedItems.map((item) => (
+                        <tr key={item.id}>
+                          <td>
+                            <span className={`badge badge-${item.type}`}>
+                              {item.type.toUpperCase()}
+                            </span>
+                            <div className="font-semibold text-sm" style={{ marginTop: 4 }}>
+                              {item.category}
+                            </div>
+                          </td>
+                          <td>
+                            <div className="font-medium text-sm">
+                              {item.custom_item_name || item.category}
+                            </div>
+                            <div className="text-xs text-muted" style={{ marginTop: 2 }}>
+                              📞 Poster: {item.poster_contact}
+                            </div>
+                          </td>
+                          <td>
+                            <span className="font-medium">{item.block}</span>
+                            {item.room && <span className="text-xs text-muted"> · Rm {item.room}</span>}
+                          </td>
+                          <td className="text-sm">
+                            <div>{item.date_occurred}</div>
+                            <div className="text-xs text-muted">{item.time_occurred}</div>
+                          </td>
+                          <td>
+                            {item.claimer_roll_no || item.claimer_contact ? (
+                              <div className="text-sm">
+                                {item.claimer_roll_no && <div>🎓 <strong>Roll:</strong> {item.claimer_roll_no}</div>}
+                                {item.claimer_contact && <div className="text-xs text-muted">📞 {item.claimer_contact}</div>}
+                              </div>
+                            ) : (
+                              <span className="text-xs text-muted">No claimer info</span>
+                            )}
+                          </td>
+                          <td className="text-sm">
+                            {new Date(item.resolved_at).toLocaleString()}
+                          </td>
+                          <td>
+                            <button
+                              onClick={() => setReturnedToDelete(item)}
+                              className="btn btn-outline-danger btn-xs"
+                            >
+                              🗑️ Delete
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Pagination Controls */}
+                {returnedTotalPages > 1 && (
+                  <div className="admin-pagination">
+                    <button
+                      className="btn btn-secondary btn-sm"
+                      disabled={returnedPage <= 1}
+                      onClick={() => setReturnedPage((p) => Math.max(1, p - 1))}
+                    >
+                      ← Previous
+                    </button>
+                    <span className="pagination-info">
+                      Page {returnedPage} of {returnedTotalPages}
+                    </span>
+                    <button
+                      className="btn btn-secondary btn-sm"
+                      disabled={returnedPage >= returnedTotalPages}
+                      onClick={() => setReturnedPage((p) => Math.min(returnedTotalPages, p + 1))}
+                    >
+                      Next →
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        )}
       </main>
 
       {/* Item Deletion Confirmation Modal */}
@@ -510,6 +675,41 @@ export default function AdminDashboardPage() {
                 onClick={confirmDismissReport}
               >
                 {dismissingReport ? "Dismissing..." : "Confirm Dismiss"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Returned Item Deletion Confirmation Modal */}
+      {returnedToDelete && (
+        <div className="modal-backdrop">
+          <div className="modal-content">
+            <h3>⚠️ Confirm Delete Returned Log Entry</h3>
+            <p style={{ margin: "12px 0", color: "var(--text-secondary)" }}>
+              Are you sure you want to delete this returned item log entry?
+            </p>
+            <div className="modal-item-summary">
+              <strong>Category:</strong> {returnedToDelete.category} <br />
+              <strong>Location:</strong> {returnedToDelete.block} {returnedToDelete.room ? `(${returnedToDelete.room})` : ""} <br />
+              <strong>Poster:</strong> {returnedToDelete.poster_contact} <br />
+              {returnedToDelete.claimer_roll_no && <><strong>Claimer Roll:</strong> {returnedToDelete.claimer_roll_no}</>}
+            </div>
+
+            <div className="modal-actions" style={{ marginTop: 20 }}>
+              <button
+                className="btn btn-secondary"
+                disabled={deletingReturned}
+                onClick={() => setReturnedToDelete(null)}
+              >
+                Cancel
+              </button>
+              <button
+                className="btn btn-danger"
+                disabled={deletingReturned}
+                onClick={confirmDeleteReturnedItem}
+              >
+                {deletingReturned ? "Deleting..." : "Permanently Delete"}
               </button>
             </div>
           </div>

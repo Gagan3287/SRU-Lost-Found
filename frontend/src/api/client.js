@@ -71,3 +71,10 @@ export const fetchAdminReports = (token, params) =>
 
 export const deleteAdminReport = (token, id) =>
   client.delete(`/admin/reports/${id}`, authHeader(token)).then((r) => r.data);
+
+export const fetchAdminReturnedItems = (token, params) =>
+  client.get("/admin/returned-items", { ...authHeader(token), params }).then((r) => r.data);
+
+export const deleteAdminReturnedItem = (token, id) =>
+  client.delete(`/admin/returned-items/${id}`, authHeader(token)).then((r) => r.data);
+

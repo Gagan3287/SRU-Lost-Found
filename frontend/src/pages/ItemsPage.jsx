@@ -111,7 +111,7 @@ export default function ItemsPage({ type }) {
           )}
 
           <div style={{ marginLeft: "auto" }}>
-            <button className="btn btn-teal btn-sm" onClick={() => navigate("/report")}>
+            <button className="btn btn-teal btn-sm" onClick={() => navigate(`/report?type=${isLost ? "lost" : "found"}`)}>
               + {isLost ? "Report Lost" : "Post Found"}
             </button>
           </div>

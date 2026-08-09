@@ -121,3 +121,43 @@ class Report(Base):
     )
 
     item = relationship("Item", backref="reports")
+
+
+# ── Returned Item Model ───────────────────────────────────────────────────
+class ReturnedItem(Base):
+    """Log of resolved items kept for audit before hard cleanup."""
+    __tablename__ = "returned_items"
+
+    id               = Column(UUIDType, primary_key=True, default=uuid.uuid4)
+    original_item_id = Column(String(36), nullable=False)
+
+    type             = Column(String(16), nullable=False)
+    category         = Column(String(64), nullable=False)
+    custom_item_name = Column(String(128), nullable=True)
+
+    block            = Column(String(64), nullable=False)
+    room             = Column(String(64), nullable=True)
+
+    date_occurred    = Column(Date, nullable=False)
+    time_occurred    = Column(String(16), nullable=False)
+
+    poster_contact   = Column(String(20), nullable=False)
+    claimer_roll_no  = Column(String(32), nullable=True)
+    claimer_contact  = Column(String(20), nullable=True)
+
+    resolved_at      = Column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+        index=True,
+    )
+    expires_at       = Column(DateTime(timezone=True), nullable=False, index=True)
+
+    def __init__(self, **kwargs):
+        if "resolved_at" not in kwargs:
+            kwargs["resolved_at"] = datetime.now(timezone.utc)
+        if "expires_at" not in kwargs:
+            res = kwargs.get("resolved_at") or datetime.now(timezone.utc)
+            kwargs["expires_at"] = res + timedelta(days=10)
+        super().__init__(**kwargs)
+

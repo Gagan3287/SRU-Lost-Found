@@ -1,5 +1,5 @@
-import { useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { createItem } from "../api/client";
 import { BLOCKS, BLOCK_ROOMS, CATEGORIES } from "../data/blocks";
 
@@ -22,8 +22,24 @@ const TIME_OPTIONS = (() => {
 
 export default function ReportFormPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
 
-  const [type, setType]               = useState("lost");
+  const [type, setType]               = useState(() => {
+    const queryType = searchParams.get("type");
+    if (queryType === "found" || queryType === "lost") return queryType;
+    if (location.state?.type === "found" || location.state?.type === "lost") return location.state.type;
+    return "lost";
+  });
+
+  useEffect(() => {
+    const queryType = searchParams.get("type");
+    if (queryType === "found" || queryType === "lost") {
+      setType(queryType);
+    } else if (location.state?.type === "found" || location.state?.type === "lost") {
+      setType(location.state.type);
+    }
+  }, [searchParams, location.state]);
   const [category, setCategory]       = useState("");
   const [customName, setCustomName]   = useState("");
   const [modelDesc, setModelDesc]     = useState("");

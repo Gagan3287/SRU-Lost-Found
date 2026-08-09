@@ -9,7 +9,8 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload
 
 from app.database import get_db
-from app.models import Item, ItemStatus, ItemType, Report
+from app.models import Item, ItemStatus, ItemType, Report, ReturnedItem
+from app.schemas import AdminReturnedItemRead, AdminPaginatedReturnedItems
 from app.admin_auth import (
     check_rate_limit,
     clear_failed_logins,
@@ -272,3 +273,67 @@ def admin_delete_report(
     db.delete(report)
     db.commit()
     return {"message": "Report dismissed successfully"}
+
+
+# ─── Moderation: Returned Items ───────────────────────────────────────────────
+
+@router.get("/returned-items", response_model=AdminPaginatedReturnedItems)
+def admin_list_returned_items(
+    page: int = Query(1, ge=1),
+    limit: int = Query(20, ge=1, le=100),
+    db: Session = Depends(get_db),
+    _admin: str = Depends(get_current_admin),
+):
+    """
+    List all returned/resolved items for admin audit review.
+    """
+    q = db.query(ReturnedItem)
+    total = q.count()
+    items = q.order_by(ReturnedItem.resolved_at.desc()).offset((page - 1) * limit).limit(limit).all()
+
+    formatted_items = []
+    for item in items:
+        item_dict = {
+            "id": str(item.id),
+            "original_item_id": str(item.original_item_id),
+            "type": item.type,
+            "category": item.category,
+            "custom_item_name": item.custom_item_name,
+            "block": item.block,
+            "room": item.room,
+            "date_occurred": item.date_occurred,
+            "time_occurred": item.time_occurred,
+            "poster_contact": item.poster_contact,
+            "claimer_roll_no": item.claimer_roll_no,
+            "claimer_contact": item.claimer_contact,
+            "resolved_at": item.resolved_at,
+            "expires_at": item.expires_at,
+        }
+        formatted_items.append(AdminReturnedItemRead(**item_dict))
+
+    return AdminPaginatedReturnedItems(
+        returned_items=formatted_items,
+        total=total,
+        page=page,
+        limit=limit,
+        pages=math.ceil(total / limit) if total else 1,
+    )
+
+
+@router.delete("/returned-items/{returned_id}", status_code=200)
+def admin_delete_returned_item(
+    returned_id: str,
+    db: Session = Depends(get_db),
+    _admin: str = Depends(get_current_admin),
+):
+    """
+    Hard-delete a returned item log entry manually.
+    """
+    item = db.query(ReturnedItem).filter(ReturnedItem.id == returned_id).first()
+    if not item:
+        raise HTTPException(404, "Returned item log entry not found")
+
+    db.delete(item)
+    db.commit()
+    return {"message": "Returned item log entry deleted successfully"}
+

@@ -52,6 +52,20 @@ export default function AdminDashboardPage() {
   const [returnedToDelete, setReturnedToDelete] = useState(null);
   const [deletingReturned, setDeletingReturned] = useState(false);
 
+  // Prevent search engines from indexing this admin-only page
+  useEffect(() => {
+    let metaRobots = document.querySelector('meta[name="robots"]');
+    if (!metaRobots) {
+      metaRobots = document.createElement("meta");
+      metaRobots.setAttribute("name", "robots");
+      document.head.appendChild(metaRobots);
+    }
+    metaRobots.setAttribute("content", "noindex, nofollow");
+    return () => {
+      metaRobots.setAttribute("content", "index, follow");
+    };
+  }, []);
+
   // Check auth on mount
   useEffect(() => {
     const storedToken = sessionStorage.getItem("admin_token");

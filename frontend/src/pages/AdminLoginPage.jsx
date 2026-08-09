@@ -12,6 +12,20 @@ export default function AdminLoginPage() {
 
   const expired = searchParams.get("expired") === "true";
 
+  // Prevent search engines from indexing this admin-only page
+  useEffect(() => {
+    let metaRobots = document.querySelector('meta[name="robots"]');
+    if (!metaRobots) {
+      metaRobots = document.createElement("meta");
+      metaRobots.setAttribute("name", "robots");
+      document.head.appendChild(metaRobots);
+    }
+    metaRobots.setAttribute("content", "noindex, nofollow");
+    return () => {
+      metaRobots.setAttribute("content", "index, follow");
+    };
+  }, []);
+
   useEffect(() => {
     // If already logged in, redirect straight to dashboard
     const token = sessionStorage.getItem("admin_token");

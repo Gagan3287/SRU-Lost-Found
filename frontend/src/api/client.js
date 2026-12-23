@@ -1,6 +1,27 @@
 import axios from "axios";
 
-const BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
+const envBaseUrl = import.meta.env.VITE_API_BASE_URL;
+if (!envBaseUrl && import.meta.env.PROD) {
+  console.warn(
+    "[SRU Lost & Found] VITE_API_BASE_URL is not set in this production build; falling back to http://localhost:8000."
+  );
+}
+const BASE_URL = envBaseUrl || "http://localhost:8000";
+
+export function isAdminTokenValid(token) {
+  if (!token || typeof token !== "string") return false;
+  try {
+    const parts = token.split(".");
+    if (parts.length !== 3) return false;
+    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64 + "=".repeat((4 - (base64.length % 4)) % 4);
+    const payload = JSON.parse(atob(padded));
+    if (!payload?.exp) return false;
+    return payload.exp * 1000 > Date.now();
+  } catch {
+    return false;
+  }
+}
 
 const client = axios.create({
   baseURL: BASE_URL,

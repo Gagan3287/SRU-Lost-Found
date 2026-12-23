@@ -7,6 +7,7 @@ import {
   deleteAdminReport,
   fetchAdminReturnedItems,
   deleteAdminReturnedItem,
+  isAdminTokenValid,
 } from "../api/client";
 
 export default function AdminDashboardPage() {
@@ -66,11 +67,12 @@ export default function AdminDashboardPage() {
     };
   }, []);
 
-  // Check auth on mount
+  // Check auth on mount (also validate token expiry client-side)
   useEffect(() => {
     const storedToken = sessionStorage.getItem("admin_token");
-    if (!storedToken) {
-      navigate("/admin/login", { replace: true });
+    if (!isAdminTokenValid(storedToken)) {
+      if (storedToken) sessionStorage.removeItem("admin_token");
+      navigate(storedToken ? "/admin/login?expired=true" : "/admin/login", { replace: true });
     } else {
       setToken(storedToken);
     }
@@ -165,7 +167,11 @@ export default function AdminDashboardPage() {
     try {
       await deleteAdminItem(token, itemToDelete.id);
       setItemToDelete(null);
-      loadItems();
+      if (items.length === 1 && itemsPage > 1) {
+        setItemsPage((p) => p - 1);
+      } else {
+        loadItems();
+      }
     } catch (err) {
       alert("Failed to delete item: " + (err.response?.data?.detail || err.message));
     } finally {
@@ -180,7 +186,11 @@ export default function AdminDashboardPage() {
     try {
       await deleteAdminReport(token, reportToDismiss.id);
       setReportToDismiss(null);
-      loadReports();
+      if (reports.length === 1 && reportsPage > 1) {
+        setReportsPage((p) => p - 1);
+      } else {
+        loadReports();
+      }
     } catch (err) {
       alert("Failed to dismiss report: " + (err.response?.data?.detail || err.message));
     } finally {
@@ -195,7 +205,11 @@ export default function AdminDashboardPage() {
     try {
       await deleteAdminReturnedItem(token, returnedToDelete.id);
       setReturnedToDelete(null);
-      loadReturnedItems();
+      if (returnedItems.length === 1 && returnedPage > 1) {
+        setReturnedPage((p) => p - 1);
+      } else {
+        loadReturnedItems();
+      }
     } catch (err) {
       alert("Failed to delete returned item: " + (err.response?.data?.detail || err.message));
     } finally {

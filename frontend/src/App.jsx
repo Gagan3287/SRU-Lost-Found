@@ -1,4 +1,4 @@
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Link, Route, Routes } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import HeroPage from "./pages/HeroPage";
 import ItemsPage from "./pages/ItemsPage";
@@ -40,8 +40,8 @@ export default function App() {
       <main>
         <Routes>
           <Route path="/"                   element={<HeroPage />} />
-          <Route path="/lost"               element={<ItemsPage type="lost" />} />
-          <Route path="/found"              element={<ItemsPage type="found" />} />
+          <Route path="/lost"               element={<ItemsPage key="lost" type="lost" />} />
+          <Route path="/found"              element={<ItemsPage key="found" type="found" />} />
           <Route path="/report"             element={<ReportFormPage />} />
           <Route path="/item/:id"           element={<ItemDetailPage />} />
           <Route path="/item/:id/manage"    element={<ManagePostPage />} />
@@ -53,7 +53,7 @@ export default function App() {
               <div style={{ fontSize: "3rem", marginBottom: 16 }}>🤷</div>
               <h2 style={{ color: "var(--navy)", marginBottom: 8 }}>Page Not Found</h2>
               <p style={{ color: "var(--text-muted)", marginBottom: 24 }}>The page you're looking for doesn't exist.</p>
-              <a href="/" className="btn btn-primary">Go Home</a>
+              <Link to="/" className="btn btn-primary">Go Home</Link>
             </div>
           } />
         </Routes>

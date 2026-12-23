@@ -5,11 +5,11 @@ import SearchBar from "../components/SearchBar";
 import FAQWidget from "../components/FAQWidget";
 import { BLOCKS, CATEGORIES } from "../data/blocks";
 
+const PREDEFINED_BLOCKS = BLOCKS.filter((b) => b !== "Others");
+
 export default function ItemsPage({ type }) {
   const location = useLocation();
   const navigate = useNavigate();
-
-  const PREDEFINED_BLOCKS = BLOCKS.filter((b) => b !== "Others");
 
   // Read query params for initial state
   const qp = new URLSearchParams(location.search);
@@ -22,7 +22,7 @@ export default function ItemsPage({ type }) {
   const [customBlock, setCustomBlock] = useState(isPredefined ? "" : initialBlock);
   const [category, setCategory] = useState(qp.get("category") || "");
 
-  // Sync search param when URL changes (e.g. from HeroPage search)
+  // Sync query params when URL changes (e.g. from HeroPage search)
   useEffect(() => {
     const p = new URLSearchParams(location.search);
     setSearch(p.get("search") || "");
@@ -30,6 +30,7 @@ export default function ItemsPage({ type }) {
     const isPred = PREDEFINED_BLOCKS.includes(b) || b === "";
     setBlockOption(isPred ? b : "Others");
     setCustomBlock(isPred ? "" : b);
+    setCategory(p.get("category") || "");
   }, [location.search]);
 
   const handleBlockOptionChange = (val) => {

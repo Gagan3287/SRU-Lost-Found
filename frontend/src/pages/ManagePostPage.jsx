@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { fetchItem } from "../api/client";
 import ResolveModal from "../components/ResolveModal";
 
@@ -9,7 +9,9 @@ export default function ManagePostPage() {
   const { id }              = useParams();
   const [searchParams]      = useSearchParams();
   const navigate            = useNavigate();
+  const location            = useLocation();
   const tokenFromUrl        = searchParams.get("token");
+  const imageWarning        = location.state?.imageWarning || null;
 
   const [item, setItem]           = useState(null);
   const [loading, setLoading]     = useState(true);
@@ -86,6 +88,12 @@ export default function ManagePostPage() {
       </div>
 
       <div className="container section" style={{ paddingTop: 24, maxWidth: 640 }}>
+        {imageWarning && (
+          <div className="admin-alert admin-alert-info">
+            ⚠️ {imageWarning}
+          </div>
+        )}
+
         {/* Save link banner */}
         <div className="manage-banner">
           <span className="manage-banner-icon">⚠️</span>

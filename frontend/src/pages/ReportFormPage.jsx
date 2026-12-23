@@ -5,6 +5,14 @@ import { BLOCKS, BLOCK_ROOMS, CATEGORIES } from "../data/blocks";
 
 const STORAGE_KEY = (id) => `sru_lf_token_${id}`;
 
+function getLocalTodayISO() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
 // Time options in 30-min intervals from 7:00 AM to 7:00 PM
 const TIME_OPTIONS = (() => {
   const opts = [];
@@ -77,6 +85,18 @@ export default function ReportFormPage() {
     setManualRoom("");
   };
 
+  const handleCategoryChange = (c) => {
+    setCategory(c);
+    if (c !== "Others") setCustomName("");
+  };
+
+  // Revoke object URL on unmount or when preview changes to avoid memory leaks
+  useEffect(() => {
+    return () => {
+      if (imagePreview) URL.revokeObjectURL(imagePreview);
+    };
+  }, [imagePreview]);
+
   const handleImageChange = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -93,17 +113,14 @@ export default function ReportFormPage() {
     if (!block)        e.block    = "Please select a block.";
     if (block === "Others" && !customBlock.trim()) e.customBlock = "Please specify the block name.";
     if (!dateOccurred) e.date     = "Please select a date.";
+    else if (dateOccurred > getLocalTodayISO()) e.date = "Date cannot be in the future.";
     if (!timeOccurred) e.time     = "Please select a time.";
     
     const cleanedContact = contact.trim();
     if (!cleanedContact) {
       e.contact = "Please enter a 10-digit mobile number.";
-    } else if (cleanedContact.length > 10) {
-      e.contact = "Contact number should be 10 numbers.";
-    } else if (cleanedContact.length < 10) {
-      e.contact = "Please enter 10 digits.";
-    } else if (!/^\d+$/.test(cleanedContact)) {
-      e.contact = "Contact number must contain only numbers.";
+    } else if (cleanedContact.length !== 10 || !/^\d{10}$/.test(cleanedContact)) {
+      e.contact = "Please enter a valid 10-digit mobile number.";
     }
 
     return e;
@@ -111,21 +128,23 @@ export default function ReportFormPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
 
     // Honeypot check
     if (honeypotRef.current?.value) return;
+
+    // Validate immediately before any delay so users get instant feedback
+    const errs = validate();
+    if (Object.keys(errs).length) { setErrors(errs); return; }
+    setErrors({});
+    setSubmitting(true);
+    setSubmitError(null);
 
     // Minimum time check (3 seconds from first interaction)
     const elapsed = firstInteractionAt.current ? Date.now() - firstInteractionAt.current : 0;
     if (elapsed < 3000) {
       await new Promise((res) => setTimeout(res, 3000 - elapsed));
     }
-
-    const errs = validate();
-    if (Object.keys(errs).length) { setErrors(errs); return; }
-    setErrors({});
-    setSubmitting(true);
-    setSubmitError(null);
 
     // Determine room value
     let room = null;
@@ -136,22 +155,24 @@ export default function ReportFormPage() {
     const fd = new FormData();
     fd.append("type", type);
     fd.append("category", category);
-    if (customName)   fd.append("custom_item_name", customName);
-    if (modelDesc)    fd.append("model_description", modelDesc);
+    if (category === "Others" && customName.trim()) fd.append("custom_item_name", customName.trim());
+    if (modelDesc.trim()) fd.append("model_description", modelDesc.trim());
     fd.append("block", block === "Others" ? customBlock.trim() : block);
     if (room)         fd.append("room", room);
     fd.append("date_occurred", dateOccurred);
     fd.append("time_occurred", timeOccurred);
     fd.append("contact_number", contact.trim());
-    if (description)  fd.append("description", description.trim());
+    if (description.trim())  fd.append("description", description.trim());
     if (imageFile)    fd.append("image", imageFile);
 
     try {
       const result = await createItem(fd);
       // Save manage token to localStorage
       localStorage.setItem(STORAGE_KEY(result.id), result.manage_token);
-      // Redirect to manage page
-      navigate(`/item/${result.id}/manage?token=${result.manage_token}`);
+      // Redirect to manage page (forwarding any image upload warning)
+      navigate(`/item/${result.id}/manage?token=${result.manage_token}`, {
+        state: result.image_warning ? { imageWarning: result.image_warning } : undefined,
+      });
     } catch (err) {
       setSubmitError(err?.response?.data?.detail || "Submission failed. Please try again.");
       setSubmitting(false);
@@ -203,7 +224,7 @@ export default function ReportFormPage() {
             {/* Category */}
             <div className="form-group">
               <label className="form-label">Category <span className="required">*</span></label>
-              <select className="form-select" value={category} onChange={(e) => setCategory(e.target.value)} required>
+              <select className="form-select" value={category} onChange={(e) => handleCategoryChange(e.target.value)} required>
                 <option value="">Select a category…</option>
                 {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
@@ -274,7 +295,7 @@ export default function ReportFormPage() {
                 <label className="form-label">Date {type === "lost" ? "Lost" : "Found"} <span className="required">*</span></label>
                 <input type="date" className="form-input" value={dateOccurred}
                   onChange={(e) => setDateOccurred(e.target.value)}
-                  max={new Date().toISOString().split("T")[0]} required />
+                  max={getLocalTodayISO()} required />
                 {errors.date && <span className="form-error">{errors.date}</span>}
               </div>
 
@@ -292,7 +313,7 @@ export default function ReportFormPage() {
             <div className="form-group">
               <label className="form-label">Your Contact Number <span className="required">*</span></label>
               <input className="form-input" type="tel" placeholder="10-digit mobile number" value={contact}
-                onChange={(e) => setContact(e.target.value.replace(/\D/g, ""))} maxLength={15} required />
+                onChange={(e) => setContact(e.target.value.replace(/\D/g, ""))} maxLength={10} required />
               <span className="form-hint">⚠️ This will be publicly visible so others can reach you.</span>
               {errors.contact && <span className="form-error">{errors.contact}</span>}
             </div>
@@ -315,10 +336,10 @@ export default function ReportFormPage() {
                 </div>
               ) : (
                 <div className="image-upload-area">
-                  <input type="file" accept="image/*" onChange={handleImageChange} aria-label="Upload photo" />
+                  <input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" onChange={handleImageChange} aria-label="Upload photo" />
                   <div style={{ fontSize: "2rem", marginBottom: 8 }}>📷</div>
                   <div style={{ fontSize: "0.9rem", color: "var(--text-secondary)", fontWeight: 500 }}>Click or drag to upload a photo</div>
-                  <div style={{ fontSize: "0.78rem", color: "var(--text-muted)", marginTop: 4 }}>JPG, PNG, WEBP — max 5 MB</div>
+                  <div style={{ fontSize: "0.78rem", color: "var(--text-muted)", marginTop: 4 }}>JPG, PNG, WEBP, HEIC — max 5 MB</div>
                 </div>
               )}
               {errors.image && <span className="form-error">{errors.image}</span>}

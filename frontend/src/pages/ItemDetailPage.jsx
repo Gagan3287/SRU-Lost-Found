@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { format, parseISO } from "date-fns";
 import { fetchItem } from "../api/client";
 import UnusualBehaviourModal from "../components/UnusualBehaviourModal";
@@ -22,16 +22,25 @@ export default function ItemDetailPage() {
   const [hasToken, setHasToken]     = useState(false);
 
   useEffect(() => {
+    let cancelled = false;
     setLoading(true);
+    setError(null);
     fetchItem(id)
       .then((d) => {
+        if (cancelled) return;
         setItem(d);
         // Check if this device has the manage token stored
         const stored = localStorage.getItem(STORAGE_KEY(id));
         setHasToken(!!stored);
         setLoading(false);
       })
-      .catch(() => { setError("Item not found or has been removed."); setLoading(false); });
+      .catch(() => {
+        if (cancelled) return;
+        setItem(null);
+        setError("Item not found or has been removed.");
+        setLoading(false);
+      });
+    return () => { cancelled = true; };
   }, [id]);
 
   if (loading) return (
@@ -85,9 +94,9 @@ export default function ItemDetailPage() {
               <div className="manage-banner-title" style={{ color: "#1E40AF" }}>This is your post</div>
               <div className="manage-banner-body" style={{ color: "#1D4ED8" }}>
                 Once the item is returned,{" "}
-                <a href={manageLink} style={{ fontWeight: 700, textDecoration: "underline" }}>
+                <Link to={manageLink} style={{ fontWeight: 700, textDecoration: "underline" }}>
                   open your manage link
-                </a>{" "}
+                </Link>{" "}
                 to mark it as resolved.
               </div>
             </div>
@@ -144,9 +153,11 @@ export default function ItemDetailPage() {
             </div>
 
             {/* Expires */}
-            <p style={{ fontSize: "0.78rem", color: "var(--text-muted)", textAlign: "center" }}>
-              ⏳ Expires {formatDate(item.expires_at.split("T")[0])}
-            </p>
+            {item.expires_at && (
+              <p style={{ fontSize: "0.78rem", color: "var(--text-muted)", textAlign: "center" }}>
+                ⏳ Expires {formatDate(String(item.expires_at).split("T")[0])}
+              </p>
+            )}
 
             {/* Report link */}
             <div style={{ textAlign: "center" }}>

@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { adminLogin } from "../api/client";
+import { adminLogin, isAdminTokenValid } from "../api/client";
 
 export default function AdminLoginPage() {
   const [username, setUsername] = useState("");
@@ -27,10 +27,12 @@ export default function AdminLoginPage() {
   }, []);
 
   useEffect(() => {
-    // If already logged in, redirect straight to dashboard
+    // If already logged in with a valid (unexpired) token, redirect straight to dashboard
     const token = sessionStorage.getItem("admin_token");
-    if (token) {
+    if (isAdminTokenValid(token)) {
       navigate("/admin/dashboard", { replace: true });
+    } else if (token) {
+      sessionStorage.removeItem("admin_token");
     }
   }, [navigate]);
 

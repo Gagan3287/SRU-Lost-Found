@@ -14,15 +14,21 @@ function SkeletonCard() {
 }
 
 export default function ItemFeed({ type, block, category, search }) {
-  const [data, setData]     = useState(null);
-  const [page, setPage]     = useState(1);
+  const filterKey = `${type || ""}|${block || ""}|${category || ""}|${search || ""}`;
+  const [data, setData]       = useState(null);
+  const [paging, setPaging]   = useState({ filterKey, page: 1 });
   const [loading, setLoading] = useState(true);
-  const [error, setError]   = useState(null);
+  const [error, setError]     = useState(null);
   const LIMIT = 12;
 
-  useEffect(() => {
-    setPage(1);
-  }, [type, block, category, search]);
+  const page = paging.filterKey === filterKey ? paging.page : 1;
+  const setPage = (updater) => {
+    setPaging((prev) => {
+      const currentPage = prev.filterKey === filterKey ? prev.page : 1;
+      const nextPage = typeof updater === "function" ? updater(currentPage) : updater;
+      return { filterKey, page: nextPage };
+    });
+  };
 
   useEffect(() => {
     let cancelled = false;

@@ -11,10 +11,9 @@ export default function ItemsPage({ type }) {
   const location = useLocation();
   const navigate = useNavigate();
 
-  // Read query params for initial state
   const qp = new URLSearchParams(location.search);
-  const [search,   setSearch]   = useState(qp.get("search") || "");
-  
+  const [search, setSearch] = useState(qp.get("search") || "");
+
   const initialBlock = qp.get("block") || "";
   const isPredefined = PREDEFINED_BLOCKS.includes(initialBlock) || initialBlock === "";
 
@@ -22,7 +21,6 @@ export default function ItemsPage({ type }) {
   const [customBlock, setCustomBlock] = useState(isPredefined ? "" : initialBlock);
   const [category, setCategory] = useState(qp.get("category") || "");
 
-  // Sync query params when URL changes (e.g. from HeroPage search)
   useEffect(() => {
     const p = new URLSearchParams(location.search);
     setSearch(p.get("search") || "");
@@ -35,9 +33,7 @@ export default function ItemsPage({ type }) {
 
   const handleBlockOptionChange = (val) => {
     setBlockOption(val);
-    if (val !== "Others") {
-      setCustomBlock("");
-    }
+    if (val !== "Others") setCustomBlock("");
   };
 
   const clearFilters = () => {
@@ -48,73 +44,95 @@ export default function ItemsPage({ type }) {
   };
 
   const blockQuery = blockOption === "Others" ? customBlock : blockOption;
-  const hasFilters = blockOption || category || search;
-
+  const hasFilters = Boolean(blockOption || category || search);
   const isLost = type === "lost";
 
   return (
-    <>
+    <div className="page-enter">
       {/* Page Header */}
-      <div className="page-header">
-        <div className="container">
-          <h1>{isLost ? "🔴 Lost Items" : "🟢 Found Items"}</h1>
-          <p>
-            {isLost
-              ? "Browse items reported lost by SR University students."
-              : "Browse items found on campus — help return them to their owners."}
-          </p>
+      <div className={`page-header ${isLost ? "page-header-lost" : "page-header-found"}`}>
+        <div className="page-header-grid" aria-hidden="true" />
+        <div className="container page-header-inner">
+          <div>
+            <div className="page-header-badge">
+              <span className={`badge-dot ${isLost ? "dot-lost" : "dot-found"}`} aria-hidden="true" />
+              {isLost ? "Live Lost Reports" : "Live Found Reports"}
+            </div>
+            <h1>{isLost ? "Lost Items" : "Found Items"}</h1>
+            <p>
+              {isLost
+                ? "Browse items reported lost by SR University students."
+                : "Browse items found on campus — help return them to their owners."}
+            </p>
+          </div>
+          <button
+            className="btn btn-teal btn-lg"
+            onClick={() => navigate(`/report?type=${isLost ? "lost" : "found"}`)}
+          >
+            ＋ {isLost ? "Report Lost" : "Post Found"}
+          </button>
         </div>
       </div>
 
       <div className="container section" style={{ paddingTop: 0 }}>
-        {/* Search + Filters */}
-        <div style={{ marginBottom: 24 }}>
-          <SearchBar value={search} onChange={setSearch} />
-        </div>
+        {/* Elevated Search + Filter Surface */}
+        <div className="filter-surface">
+          <div className="filter-search-row">
+            <SearchBar value={search} onChange={setSearch} placeholder="Search by item, brand, room, block…" />
+            <div className="filter-selects">
+              <select
+                className="form-select"
+                value={blockOption}
+                onChange={(e) => handleBlockOptionChange(e.target.value)}
+                aria-label="Filter by block"
+              >
+                <option value="">All Blocks</option>
+                {PREDEFINED_BLOCKS.map((b) => <option key={b} value={b}>{b}</option>)}
+                <option value="Others">Others</option>
+              </select>
 
-        <div className="filter-bar">
-          <select
-            className="form-select"
-            value={blockOption}
-            onChange={(e) => handleBlockOptionChange(e.target.value)}
-            aria-label="Filter by block"
-          >
-            <option value="">All Blocks</option>
-            {PREDEFINED_BLOCKS.map((b) => <option key={b} value={b}>{b}</option>)}
-            <option value="Others">Others</option>
-          </select>
+              {blockOption === "Others" && (
+                <input
+                  type="text"
+                  className="form-input"
+                  style={{ width: 160 }}
+                  placeholder="Specify block…"
+                  value={customBlock}
+                  onChange={(e) => setCustomBlock(e.target.value)}
+                  aria-label="Specify block name"
+                  maxLength={64}
+                />
+              )}
 
-          {blockOption === "Others" && (
-            <input
-              type="text"
-              className="form-input"
-              style={{ width: "160px" }}
-              placeholder="Specify block..."
-              value={customBlock}
-              onChange={(e) => setCustomBlock(e.target.value)}
-              aria-label="Specify block name"
-              maxLength={64}
-            />
-          )}
+              {hasFilters && (
+                <button className="filter-clear" onClick={clearFilters}>✕ Reset</button>
+              )}
+            </div>
+          </div>
 
-          <select
-            className="form-select"
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-            aria-label="Filter by category"
-          >
-            <option value="">All Categories</option>
-            {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
-          </select>
-
-          {hasFilters && (
-            <button className="filter-clear" onClick={clearFilters}>✕ Clear filters</button>
-          )}
-
-          <div style={{ marginLeft: "auto" }}>
-            <button className="btn btn-teal btn-sm" onClick={() => navigate(`/report?type=${isLost ? "lost" : "found"}`)}>
-              + {isLost ? "Report Lost" : "Post Found"}
+          {/* One-tap Category Pills */}
+          <div className="category-pills" role="tablist" aria-label="Filter by category">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={category === ""}
+              className={`cat-pill ${category === "" ? "active" : ""}`}
+              onClick={() => setCategory("")}
+            >
+              All
             </button>
+            {CATEGORIES.map((c) => (
+              <button
+                key={c}
+                type="button"
+                role="tab"
+                aria-selected={category === c}
+                className={`cat-pill ${category === c ? "active" : ""}`}
+                onClick={() => setCategory(category === c ? "" : c)}
+              >
+                {c}
+              </button>
+            ))}
           </div>
         </div>
 
@@ -122,6 +140,6 @@ export default function ItemsPage({ type }) {
       </div>
 
       <FAQWidget />
-    </>
+    </div>
   );
 }

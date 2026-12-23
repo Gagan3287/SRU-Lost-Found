@@ -79,9 +79,10 @@ export default function ManagePostPage() {
     : item.category;
 
   return (
-    <>
+    <div className="page-enter">
       <div className="page-header">
-        <div className="container">
+        <div className="page-header-grid" aria-hidden="true" />
+        <div className="container" style={{ position: "relative", zIndex: 1 }}>
           <h1>🔑 Manage Your Post</h1>
           <p>This page is private — only you have this link.</p>
         </div>
@@ -154,6 +155,6 @@ export default function ManagePostPage() {
           onResolved={handleResolved}
         />
       )}
-    </>
+    </div>
   );
 }

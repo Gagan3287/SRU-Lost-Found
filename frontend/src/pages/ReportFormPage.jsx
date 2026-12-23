@@ -180,9 +180,10 @@ export default function ReportFormPage() {
   };
 
   return (
-    <>
+    <div className="page-enter">
       <div className="page-header">
-        <div className="container">
+        <div className="page-header-grid" aria-hidden="true" />
+        <div className="container" style={{ position: "relative", zIndex: 1 }}>
           <h1>📝 Report an Item</h1>
           <p>Fill in the details below. No login required. · Posts expire automatically after 10 days.</p>
         </div>
@@ -357,6 +358,6 @@ export default function ReportFormPage() {
           </form>
         </div>
       </div>
-    </>
+    </div>
   );
 }

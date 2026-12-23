@@ -1,21 +1,7 @@
 from datetime import date, datetime
 from typing import Optional, List, Any
-from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator
-
-
-# ── UUID helper — accepts both UUID objects and string UUIDs ──────────────
-class FlexUUID(str):
-    @classmethod
-    def __get_validators__(cls):
-        yield cls.validate
-
-    @classmethod
-    def validate(cls, v):
-        if v is None:
-            return v
-        return str(v)
 
 
 # ── Item Schemas ──────────────────────────────────────────────────────────
@@ -71,6 +57,7 @@ class ItemReadWithToken(ItemRead):
     """Returned only on creation — includes manage_token."""
     model_config = {"from_attributes": True, "protected_namespaces": ()}
     manage_token: Any
+    image_warning: Optional[str] = None
 
     @field_validator("manage_token", mode="before")
     @classmethod
@@ -79,9 +66,9 @@ class ItemReadWithToken(ItemRead):
 
 
 class ResolveRequest(BaseModel):
-    manage_token: str               # accept as plain string (UUID stringified)
-    claimer_roll_no: Optional[str] = None
-    claimer_contact: Optional[str] = None
+    manage_token: str = Field(..., min_length=1, max_length=128)
+    claimer_roll_no: Optional[str] = Field(None, max_length=32)
+    claimer_contact: Optional[str] = Field(None, max_length=20)
 
 
 class PaginatedItems(BaseModel):
@@ -103,8 +90,8 @@ class StatsRead(BaseModel):
 # ── Report Schema ─────────────────────────────────────────────────────────
 
 class ReportCreate(BaseModel):
-    item_id: Optional[str] = None
-    reported_contact: Optional[str] = None
+    item_id: Optional[str] = Field(None, max_length=64)
+    reported_contact: Optional[str] = Field(None, max_length=20)
     description: str = Field(..., min_length=10, max_length=2000)
 
 

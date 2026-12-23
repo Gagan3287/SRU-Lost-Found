@@ -1,13 +1,16 @@
+import logging
 import math
 import os
-from typing import Optional, List, Any
+import secrets
+import uuid
+from typing import Optional, List
 from datetime import date, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
-from pydantic import BaseModel, Field
-from sqlalchemy import func
+from pydantic import BaseModel
 from sqlalchemy.orm import Session, joinedload
 
+from app.cloudinary_utils import delete_image
 from app.database import get_db
 from app.models import Item, ItemStatus, ItemType, Report, ReturnedItem
 from app.schemas import AdminReturnedItemRead, AdminPaginatedReturnedItems
@@ -20,7 +23,15 @@ from app.admin_auth import (
     verify_password,
 )
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/admin", tags=["admin"])
+
+
+def _parse_uuid(value: str) -> Optional[str]:
+    try:
+        return str(uuid.UUID(value))
+    except (ValueError, AttributeError, TypeError):
+        return None
 
 
 # ─── Schemas ─────────────────────────────────────────────────────────────────
@@ -116,7 +127,8 @@ def admin_login(body: LoginRequest, request: Request):
             detail="Invalid credentials",
         )
 
-    username_match = (body.username.strip() == expected_username.strip())
+    clean_expected_username = expected_username.strip()
+    username_match = secrets.compare_digest(body.username.strip(), clean_expected_username)
     password_match = verify_password(body.password, expected_password_hash)
 
     if not username_match or not password_match:
@@ -127,7 +139,7 @@ def admin_login(body: LoginRequest, request: Request):
         )
 
     clear_failed_logins(request)
-    token = create_admin_access_token(username=expected_username)
+    token = create_admin_access_token(username=clean_expected_username)
     return LoginResponse(access_token=token)
 
 
@@ -198,12 +210,23 @@ def admin_delete_item(
     """
     Hard-delete any item directly, bypassing manage_token requirement.
     """
-    item = db.query(Item).filter(Item.id == item_id).first()
+    parsed_id = _parse_uuid(item_id)
+    if not parsed_id:
+        raise HTTPException(404, "Item not found")
+    item = db.query(Item).filter(Item.id == parsed_id).first()
     if not item:
         raise HTTPException(404, "Item not found")
 
+    image_url_to_delete = item.image_url
     db.delete(item)
     db.commit()
+
+    if image_url_to_delete:
+        try:
+            delete_image(image_url_to_delete)
+        except Exception as exc:
+            logger.warning("Failed to delete Cloudinary image on admin delete: %s", exc)
+
     return {"message": "Item deleted successfully"}
 
 
@@ -266,7 +289,10 @@ def admin_delete_report(
     """
     Dismiss / clear a handled unusual-behaviour report.
     """
-    report = db.query(Report).filter(Report.id == report_id).first()
+    parsed_id = _parse_uuid(report_id)
+    if not parsed_id:
+        raise HTTPException(404, "Report not found")
+    report = db.query(Report).filter(Report.id == parsed_id).first()
     if not report:
         raise HTTPException(404, "Report not found")
 
@@ -329,7 +355,10 @@ def admin_delete_returned_item(
     """
     Hard-delete a returned item log entry manually.
     """
-    item = db.query(ReturnedItem).filter(ReturnedItem.id == returned_id).first()
+    parsed_id = _parse_uuid(returned_id)
+    if not parsed_id:
+        raise HTTPException(404, "Returned item log entry not found")
+    item = db.query(ReturnedItem).filter(ReturnedItem.id == parsed_id).first()
     if not item:
         raise HTTPException(404, "Returned item log entry not found")
 

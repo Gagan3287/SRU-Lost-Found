@@ -4,7 +4,6 @@ import { fetchStats } from "../api/client";
 import StatsCounter from "../components/StatsCounter";
 import SearchBar from "../components/SearchBar";
 import LatestTicker from "../components/LatestTicker";
-import FAQWidget from "../components/FAQWidget";
 
 const QUICK_CATEGORIES = [
   { label: "ID Cards", emoji: "🪪" },
@@ -206,8 +205,6 @@ export default function HeroPage() {
           </div>
         </div>
       </section>
-
-      <FAQWidget />
     </div>
   );
 }

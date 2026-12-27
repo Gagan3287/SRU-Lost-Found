@@ -58,7 +58,7 @@
 
 @keyframes pageEnter {
   from { opacity: 0; transform: translate3d(0, 8px, 0); }
-  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+  to   { opacity: 1; transform: none; }
 }
 
 @keyframes cardIn {
@@ -103,7 +103,7 @@
 
 /* ─── Motion Utilities ────────────────────────────────────────────────────── */
 .page-enter {
-  animation: pageEnter 0.34s var(--ease-out) both;
+  animation: pageEnter 0.32s var(--ease-out);
 }
 
 .anim-fade-up {
@@ -1653,22 +1653,25 @@ button { cursor: pointer; font-family: inherit; }
   position: fixed;
   bottom: 24px;
   right: 24px;
-  z-index: 150;
+  z-index: 180;
 }
 .faq-toggle-btn {
   width: 54px; height: 54px;
   border-radius: 50%;
   background: linear-gradient(135deg, var(--navy-light), var(--navy-dark));
   color: #fff;
-  border: 1.5px solid rgba(255, 255, 255, 0.2);
+  border: 2px solid rgba(255, 255, 255, 0.75);
   font-size: 1.35rem;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 10px 28px rgba(15, 35, 82, 0.36);
-  transition: transform 0.25s var(--ease-spring), box-shadow var(--transition);
+  box-shadow: 0 10px 28px rgba(15, 35, 82, 0.38);
+  transition: transform 0.25s var(--ease-spring), box-shadow var(--transition), background var(--transition);
 }
-.faq-toggle-btn:hover { transform: scale(1.08); box-shadow: 0 14px 32px rgba(15, 35, 82, 0.45); }
+.faq-toggle-btn:hover { transform: scale(1.08); box-shadow: 0 14px 32px rgba(15, 35, 82, 0.48); }
+.faq-toggle-btn.is-open {
+  background: linear-gradient(135deg, var(--teal), var(--teal-dark));
+}
 
 .faq-panel {
   position: absolute;
@@ -2325,10 +2328,24 @@ button { cursor: pointer; font-family: inherit; }
   .mbn-icon  { font-size: 1.05rem; line-height: 1.1; }
   .mbn-label { letter-spacing: 0.01em; }
 
-  /* Keep floating FAQ widget cleanly above the bottom nav bar */
+  /* Keep floating FAQ widget cleanly right above the Report button in mobile bottom nav */
   .faq-widget {
-    bottom: calc(84px + env(safe-area-inset-bottom));
-    right: 16px;
+    bottom: calc(80px + env(safe-area-inset-bottom));
+    right: calc(12.5% - 21px);
+  }
+  .faq-toggle-btn {
+    width: 48px;
+    height: 48px;
+    font-size: 1.2rem;
+  }
+  .faq-panel {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: calc(138px + env(safe-area-inset-bottom));
+    width: auto;
+    max-height: 60vh;
+    overflow-y: auto;
   }
 
   /* Comfortable mobile touch targets & zero horizontal overflow */
@@ -2364,6 +2381,5 @@ button { cursor: pointer; font-family: inherit; }
   .stat-number { font-size: 1.45rem; }
   .stat-label { font-size: 0.64rem; }
   .quick-chips { gap: 6px; }
-  .faq-panel { width: calc(100vw - 32px); right: 0; }
   .ticker-card { width: 252px; padding: 10px 12px; }
 }

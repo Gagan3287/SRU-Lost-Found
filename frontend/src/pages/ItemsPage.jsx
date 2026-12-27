@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import ItemFeed from "../components/ItemFeed";
 import SearchBar from "../components/SearchBar";
-import FAQWidget from "../components/FAQWidget";
 import { BLOCKS, CATEGORIES } from "../data/blocks";
 
 const PREDEFINED_BLOCKS = BLOCKS.filter((b) => b !== "Others");
@@ -138,8 +137,6 @@ export default function ItemsPage({ type }) {
 
         <ItemFeed type={type} block={blockQuery} category={category} search={search} />
       </div>
-
-      <FAQWidget />
     </div>
   );
 }

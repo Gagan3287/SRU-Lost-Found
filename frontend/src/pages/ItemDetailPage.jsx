@@ -3,7 +3,6 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { format, parseISO } from "date-fns";
 import { fetchItem } from "../api/client";
 import UnusualBehaviourModal from "../components/UnusualBehaviourModal";
-import FAQWidget from "../components/FAQWidget";
 
 function formatDate(dateStr) {
   try { return format(parseISO(dateStr), "dd MMMM yyyy"); }
@@ -233,8 +232,6 @@ export default function ItemDetailPage() {
       {showReport && (
         <UnusualBehaviourModal item={item} onClose={() => setShowReport(false)} />
       )}
-
-      <FAQWidget />
     </div>
   );
 }

@@ -166,9 +166,10 @@ class ReturnedItem(Base):
 
 # ── Stats Counter Model ────────────────────────────────────────────────────
 class StatsCounter(Base):
-    """Permanent monotonic counter for resolved/reunited items."""
+    """Permanent monotonic counters for resolved/reunited items and site visits."""
     __tablename__ = "stats_counter"
 
     id             = Column(Integer, primary_key=True)
     total_reunited = Column(Integer, nullable=False, default=0, server_default="0")
+    total_visits   = Column(Integer, nullable=False, default=0, server_default="0")
 

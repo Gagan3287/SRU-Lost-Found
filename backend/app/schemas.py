@@ -85,6 +85,11 @@ class StatsRead(BaseModel):
     total_reunited: int
     active_lost: int
     active_found: int
+    total_visits: int = 0
+
+
+class VisitRead(BaseModel):
+    total_visits: int
 
 
 # ── Report Schema ─────────────────────────────────────────────────────────

@@ -2383,3 +2383,138 @@ button { cursor: pointer; font-family: inherit; }
   .quick-chips { gap: 6px; }
   .ticker-card { width: 252px; padding: 10px 12px; }
 }
+
+/* ─── Hero About Pill Button & About Modal ────────────────────────────────── */
+.hero-pill-btn {
+  cursor: pointer;
+  font-family: inherit;
+  transition: background var(--transition), border-color var(--transition), transform var(--transition);
+}
+.hero-pill-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.34);
+  transform: translateY(-1px);
+}
+
+.footer-about-btn {
+  background: none;
+  border: none;
+  color: var(--teal-light);
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+}
+.footer-about-btn:hover { text-decoration: underline; }
+
+.about-modal {
+  max-width: 500px;
+  padding: 26px 26px 22px;
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  text-align: left;
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+}
+
+.about-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.about-modal-title {
+  font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--navy-dark);
+  letter-spacing: -0.02em;
+}
+
+.about-close-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--off-white);
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background var(--transition), color var(--transition), transform var(--transition);
+  flex-shrink: 0;
+}
+.about-close-btn:hover {
+  background: var(--surface-3);
+  color: var(--navy-dark);
+  transform: rotate(90deg);
+}
+
+.about-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 0.91rem;
+  line-height: 1.65;
+  color: var(--text-secondary);
+}
+
+.about-modal-body strong { color: var(--text-primary); }
+
+.about-inline-link {
+  color: var(--navy);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.about-inline-link:hover { color: var(--teal-dark); }
+
+.about-tip {
+  background: var(--off-white);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 11px 14px;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.about-divider {
+  height: 1px;
+  background: var(--border-subtle);
+  margin: 18px 0 14px;
+}
+
+.about-credits {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.87rem;
+  color: var(--text-secondary);
+}
+.about-credits strong { color: var(--navy-dark); }
+.about-credits a {
+  color: var(--navy);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.about-credits a:hover { color: var(--teal-dark); }
+.about-sep { color: var(--text-muted); }
+
+.about-visits {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--found-soft);
+  color: var(--teal-dark);
+  font-size: 0.82rem;
+  font-weight: 700;
+}

@@ -71,6 +71,9 @@ export const resolveItem = (id, payload) =>
 export const fetchStats = () =>
   client.get("/stats", { headers: { "Cache-Control": "no-store" } }).then((r) => r.data);
 
+export const recordVisit = () =>
+  client.post("/stats/visit").then((r) => r.data);
+
 // ─── Reports ─────────────────────────────────────────────────────────────────
 
 export const createReport = (payload) =>

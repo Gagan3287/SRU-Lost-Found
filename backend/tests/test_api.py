@@ -389,3 +389,19 @@ def test_admin_delete_returned_item_not_found(admin_creds):
         headers=headers,
     )
     assert r.status_code == 404
+
+
+def test_visit_counter_increments_and_persists():
+    before = client.get("/stats").json()
+    assert "total_visits" in before
+
+    v1 = client.post("/stats/visit")
+    assert v1.status_code == 200
+    assert v1.json()["total_visits"] == before["total_visits"] + 1
+
+    v2 = client.post("/stats/visit")
+    assert v2.status_code == 200
+    assert v2.json()["total_visits"] == before["total_visits"] + 2
+
+    after = client.get("/stats").json()
+    assert after["total_visits"] == before["total_visits"] + 2

@@ -41,7 +41,7 @@ const HOW_IT_WORKS = [
   },
 ];
 
-export default function HeroPage() {
+export default function HeroPage({ onOpenAbout }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [stats, setStats] = useState({ total_reunited: 0, active_lost: 0, active_found: 0 });
@@ -89,10 +89,16 @@ export default function HeroPage() {
         <div className="hero-orb hero-orb-3" aria-hidden="true" />
 
         <div className="container hero-content">
-          <div className="hero-pill anim-fade-up" style={{ animationDelay: "0ms" }}>
+          <button
+            type="button"
+            className="hero-pill hero-pill-btn anim-fade-up"
+            style={{ animationDelay: "0ms" }}
+            onClick={onOpenAbout}
+          >
             <span className="pulse-dot pulse-found" aria-hidden="true" />
-            Official Student Community Board · SR University
-          </div>
+            Unofficial Student Project · About
+            <span aria-hidden="true" style={{ opacity: 0.75 }}>→</span>
+          </button>
 
           <div className="hero-logo-wrapper anim-fade-up" style={{ animationDelay: "60ms" }}>
             <div className="hero-logo-ring" aria-hidden="true" />

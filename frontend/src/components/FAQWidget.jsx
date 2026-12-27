@@ -12,7 +12,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "How long do posts stay active?",
-    a: "All posts automatically expire after 10 days. After that they are permanently removed to keep the board clean.",
+    a: "All posts automatically expire after 30 days. After that they are permanently removed to keep the board clean.",
   },
   {
     q: "How do I mark my item as returned?",

@@ -52,7 +52,7 @@ export default function AboutModal({ open, onClose, totalVisits }) {
           </p>
 
           <p>
-            Every post stays active for <strong>10 days</strong> and clears out automatically to
+            Every post stays active for <strong>30 days</strong> and clears out automatically to
             keep the board fresh. Contact numbers are shown openly on item pages so owners and
             finders can connect directly — if anyone misuses a number, tap{" "}
             <em>&ldquo;Report unusual behaviour&rdquo;</em> on that post.

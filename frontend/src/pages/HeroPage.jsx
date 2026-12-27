@@ -160,7 +160,7 @@ export default function HeroPage({ onOpenAbout }) {
           </div>
 
           <p className="hero-footnote anim-fade-up" style={{ animationDelay: "440ms" }}>
-            ⏱️ Posts automatically expire after 10 days to keep the board clean &amp; relevant.
+            ⏱️ Posts automatically expire after 30 days to keep the board clean &amp; relevant.
           </p>
         </div>
       </section>

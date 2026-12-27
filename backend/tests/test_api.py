@@ -473,3 +473,11 @@ def test_admin_global_duplicates_and_csv_export(admin_creds):
     assert "text/csv" in csv_resp.headers.get("content-type", "")
     assert "possible_duplicate" in csv_resp.text
     assert a["id"] in csv_resp.text
+
+
+def test_default_expiry_is_30_days():
+    created = post_item(category="Books").json()
+    created_at = datetime.fromisoformat(created["created_at"].replace("Z", "+00:00"))
+    expires_at = datetime.fromisoformat(created["expires_at"].replace("Z", "+00:00"))
+    delta_days = (expires_at - created_at).total_seconds() / 86400
+    assert 29.9 <= delta_days <= 30.1

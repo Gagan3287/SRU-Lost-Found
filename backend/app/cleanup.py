@@ -1,6 +1,6 @@
 """
 Standalone cleanup script — run by Render Cron Job daily.
-Hard-deletes items, returned_items, and reports older than 10 days.
+Hard-deletes items, returned_items, and reports older than 30 days.
 Usage:  python -m app.cleanup
 """
 import logging
@@ -35,15 +35,15 @@ def run_cleanup():
         for item in expired_items:
             db.delete(item)
 
-        # 2. Expired returned items audit log (>10 days since resolved)
+        # 2. Expired returned items audit log (>30 days since resolved)
         expired_returned = db.query(ReturnedItem).filter(ReturnedItem.expires_at < now).all()
         returned_count = len(expired_returned)
         for r_item in expired_returned:
             db.delete(r_item)
 
-        # 3. Expired reports (>10 days since created)
-        ten_days_ago = now - timedelta(days=10)
-        expired_reports = db.query(Report).filter(Report.created_at < ten_days_ago).all()
+        # 3. Expired reports (>30 days since created)
+        thirty_days_ago = now - timedelta(days=30)
+        expired_reports = db.query(Report).filter(Report.created_at < thirty_days_ago).all()
         reports_count = len(expired_reports)
         for rep in expired_reports:
             db.delete(rep)

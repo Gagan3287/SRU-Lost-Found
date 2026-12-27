@@ -185,7 +185,7 @@ export default function ReportFormPage() {
         <div className="page-header-grid" aria-hidden="true" />
         <div className="container" style={{ position: "relative", zIndex: 1 }}>
           <h1>📝 Report an Item</h1>
-          <p>Fill in the details below. No login required. · Posts expire automatically after 10 days.</p>
+          <p>Fill in the details below. No login required. · Posts expire automatically after 30 days.</p>
         </div>
       </div>
 

@@ -102,7 +102,7 @@ class Item(Base):
         created = kwargs.get("created_at") or datetime.now(timezone.utc)
         kwargs["created_at"] = created
         if "expires_at" not in kwargs or kwargs["expires_at"] is None:
-            kwargs["expires_at"] = created + timedelta(days=10)
+            kwargs["expires_at"] = created + timedelta(days=30)
         super().__init__(**kwargs)
 
 
@@ -160,7 +160,7 @@ class ReturnedItem(Base):
         resolved = kwargs.get("resolved_at") or datetime.now(timezone.utc)
         kwargs["resolved_at"] = resolved
         if "expires_at" not in kwargs or kwargs["expires_at"] is None:
-            kwargs["expires_at"] = resolved + timedelta(days=10)
+            kwargs["expires_at"] = resolved + timedelta(days=30)
         super().__init__(**kwargs)
 
 

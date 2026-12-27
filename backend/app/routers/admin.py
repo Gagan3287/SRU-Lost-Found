@@ -1,13 +1,17 @@
+import csv
+import io
 import logging
 import math
 import os
 import secrets
 import uuid
-from typing import Optional, List
+from typing import Optional, List, Set, Tuple
 from datetime import date, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
+from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload
 
 from app.cloudinary_utils import delete_image
@@ -64,6 +68,7 @@ class AdminItemRead(BaseModel):
     claimer_contact: Optional[str] = None
     created_at: datetime
     expires_at: datetime
+    is_possible_duplicate: bool = False
 
     model_config = {"from_attributes": True, "protected_namespaces": ()}
 
@@ -143,6 +148,37 @@ def admin_login(body: LoginRequest, request: Request):
     return LoginResponse(access_token=token)
 
 
+def _get_duplicate_keys(db: Session) -> Set[Tuple[str, str, str, date]]:
+    """Find (category, block, room, date_occurred) tuples occurring > 1 time across ALL items."""
+    rows = (
+        db.query(
+            func.lower(Item.category),
+            func.lower(Item.block),
+            func.lower(func.coalesce(Item.room, "")),
+            Item.date_occurred,
+        )
+        .group_by(
+            func.lower(Item.category),
+            func.lower(Item.block),
+            func.lower(func.coalesce(Item.room, "")),
+            Item.date_occurred,
+        )
+        .having(func.count(Item.id) > 1)
+        .all()
+    )
+    return {(r[0] or "", r[1] or "", r[2] or "", r[3]) for r in rows}
+
+
+def _csv_safe(value: object) -> str:
+    """Prevent spreadsheet formula injection on CSV export."""
+    if value is None:
+        return ""
+    s = str(value)
+    if s and s[0] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + s
+    return s
+
+
 # ─── Moderation: Items ────────────────────────────────────────────────────────
 
 @router.get("/items", response_model=AdminPaginatedItems)
@@ -155,7 +191,8 @@ def admin_list_items(
     _admin: str = Depends(get_current_admin),
 ):
     """
-    List ALL items (active, resolved, expired) for admin moderation review.
+    List ALL items (active, resolved, expired) for admin moderation review,
+    including global duplicate detection across all pages.
     """
     q = db.query(Item)
 
@@ -167,10 +204,17 @@ def admin_list_items(
 
     total = q.count()
     items = q.order_by(Item.created_at.desc()).offset((page - 1) * limit).limit(limit).all()
+    duplicate_keys = _get_duplicate_keys(db)
 
     # Coerce item IDs and manage_tokens to string format for safety
     formatted_items = []
     for item in items:
+        dup_key = (
+            (item.category or "").lower(),
+            (item.block or "").lower(),
+            (item.room or "").lower(),
+            item.date_occurred,
+        )
         item_dict = {
             "id": str(item.id),
             "type": item.type.value if hasattr(item.type, "value") else str(item.type),
@@ -189,6 +233,7 @@ def admin_list_items(
             "claimer_contact": item.claimer_contact,
             "created_at": item.created_at,
             "expires_at": item.expires_at,
+            "is_possible_duplicate": dup_key in duplicate_keys,
         }
         formatted_items.append(AdminItemRead(**item_dict))
 
@@ -198,6 +243,63 @@ def admin_list_items(
         page=page,
         limit=limit,
         pages=math.ceil(total / limit) if total else 1,
+    )
+
+
+@router.get("/items/export")
+def admin_export_items_csv(
+    status_filter: Optional[str] = Query(None, alias="status"),
+    type_filter: Optional[str] = Query(None, alias="type"),
+    db: Session = Depends(get_db),
+    _admin: str = Depends(get_current_admin),
+):
+    """Export all matching items as a downloadable CSV for campus moderation records."""
+    q = db.query(Item)
+    if status_filter and status_filter.lower() in ("active", "resolved", "expired"):
+        q = q.filter(Item.status == ItemStatus(status_filter.lower()))
+    if type_filter and type_filter.lower() in ("lost", "found"):
+        q = q.filter(Item.type == ItemType(type_filter.lower()))
+
+    items = q.order_by(Item.created_at.desc()).all()
+    duplicate_keys = _get_duplicate_keys(db)
+
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow([
+        "id", "type", "category", "custom_item_name", "model_description",
+        "block", "room", "date_occurred", "time_occurred", "contact_number",
+        "description", "status", "possible_duplicate", "created_at", "expires_at",
+    ])
+    for item in items:
+        dup_key = (
+            (item.category or "").lower(),
+            (item.block or "").lower(),
+            (item.room or "").lower(),
+            item.date_occurred,
+        )
+        writer.writerow([
+            _csv_safe(item.id),
+            _csv_safe(item.type.value if hasattr(item.type, "value") else item.type),
+            _csv_safe(item.category),
+            _csv_safe(item.custom_item_name),
+            _csv_safe(item.model_description),
+            _csv_safe(item.block),
+            _csv_safe(item.room),
+            _csv_safe(item.date_occurred),
+            _csv_safe(item.time_occurred),
+            _csv_safe(item.contact_number),
+            _csv_safe(item.description),
+            _csv_safe(item.status.value if hasattr(item.status, "value") else item.status),
+            "yes" if dup_key in duplicate_keys else "no",
+            _csv_safe(item.created_at.isoformat() if item.created_at else ""),
+            _csv_safe(item.expires_at.isoformat() if item.expires_at else ""),
+        ])
+
+    buf.seek(0)
+    return StreamingResponse(
+        iter([buf.getvalue()]),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="sru-lost-found-items.csv"'},
     )
 
 

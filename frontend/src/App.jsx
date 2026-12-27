@@ -10,6 +10,7 @@ import HeroPage from "./pages/HeroPage";
 import ItemsPage from "./pages/ItemsPage";
 import ItemDetailPage from "./pages/ItemDetailPage";
 import ManagePostPage from "./pages/ManagePostPage";
+import MyPostsPage from "./pages/MyPostsPage";
 import ReportFormPage from "./pages/ReportFormPage";
 import AdminLoginPage from "./pages/AdminLoginPage";
 import AdminDashboardPage from "./pages/AdminDashboardPage";
@@ -112,12 +113,13 @@ export default function App() {
   return (
     <BrowserRouter>
       <ScrollToTop />
-      <Navbar />
+      <Navbar onOpenAbout={openAbout} />
       <main>
         <Routes>
           <Route path="/"                   element={<HeroPage onOpenAbout={openAbout} />} />
           <Route path="/lost"               element={<ItemsPage key="lost" type="lost" />} />
           <Route path="/found"              element={<ItemsPage key="found" type="found" />} />
+          <Route path="/my-posts"           element={<MyPostsPage />} />
           <Route path="/report"             element={<ReportFormPage />} />
           <Route path="/item/:id"           element={<ItemDetailPage />} />
           <Route path="/item/:id/manage"    element={<ManagePostPage />} />

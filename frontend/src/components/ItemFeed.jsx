@@ -15,8 +15,8 @@ function SkeletonCard({ index = 0 }) {
   );
 }
 
-export default function ItemFeed({ type, block, category, search }) {
-  const filterKey = `${type || ""}|${block || ""}|${category || ""}|${search || ""}`;
+export default function ItemFeed({ type, block, category, search, sort = "newest", hasPhoto = false }) {
+  const filterKey = `${type || ""}|${block || ""}|${category || ""}|${search || ""}|${sort}|${hasPhoto}`;
   const [data, setData]       = useState(null);
   const [paging, setPaging]   = useState({ filterKey, page: 1 });
   const [loading, setLoading] = useState(true);
@@ -39,10 +39,12 @@ export default function ItemFeed({ type, block, category, search }) {
     setError(null);
 
     const params = { page, limit: LIMIT };
-    if (type)     params.type     = type;
-    if (block)    params.block    = block;
-    if (category) params.category = category;
-    if (search)   params.search   = search;
+    if (type)     params.type      = type;
+    if (block)    params.block     = block;
+    if (category) params.category  = category;
+    if (search)   params.search    = search;
+    if (sort && sort !== "newest") params.sort = sort;
+    if (hasPhoto) params.has_photo = true;
 
     fetchItems(params)
       .then((d) => {
@@ -59,7 +61,7 @@ export default function ItemFeed({ type, block, category, search }) {
       });
 
     return () => { cancelled = true; };
-  }, [type, block, category, search, page]);
+  }, [type, block, category, search, sort, hasPhoto, page]);
 
   if (error) {
     return (

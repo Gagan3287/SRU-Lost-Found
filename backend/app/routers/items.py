@@ -182,6 +182,8 @@ def list_items(
     block: Optional[str] = Query(None),
     category: Optional[str] = Query(None),
     search: Optional[str] = Query(None),
+    has_photo: Optional[bool] = Query(None),
+    sort: Optional[str] = Query("newest"),
     page: int = Query(1, ge=1),
     limit: int = Query(12, ge=1, le=50),
     db: Session = Depends(get_db),
@@ -198,6 +200,8 @@ def list_items(
         q = q.filter(Item.block == block.strip())
     if category:
         q = q.filter(Item.category == category.strip())
+    if has_photo:
+        q = q.filter(Item.image_url.isnot(None), Item.image_url != "")
     if search:
         escaped = _escape_like(search.strip().lower())
         term = f"%{escaped}%"
@@ -213,7 +217,18 @@ def list_items(
         )
 
     total = q.count()
-    items = q.order_by(Item.created_at.desc()).offset((page - 1) * limit).limit(limit).all()
+
+    sort_key = (sort or "newest").strip().lower()
+    if sort_key == "oldest":
+        order_clauses = (Item.created_at.asc(),)
+    elif sort_key == "date_desc":
+        order_clauses = (Item.date_occurred.desc(), Item.created_at.desc())
+    elif sort_key == "date_asc":
+        order_clauses = (Item.date_occurred.asc(), Item.created_at.asc())
+    else:
+        order_clauses = (Item.created_at.desc(),)
+
+    items = q.order_by(*order_clauses).offset((page - 1) * limit).limit(limit).all()
 
     return PaginatedItems(
         items=items,

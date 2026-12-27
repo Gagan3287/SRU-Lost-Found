@@ -3,10 +3,20 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { format, parseISO } from "date-fns";
 import { fetchItem } from "../api/client";
 import UnusualBehaviourModal from "../components/UnusualBehaviourModal";
+import PossibleMatches from "../components/PossibleMatches";
 
 function formatDate(dateStr) {
   try { return format(parseISO(dateStr), "dd MMMM yyyy"); }
   catch { return dateStr; }
+}
+
+function buildWhatsAppUrl(phone, item, title) {
+  const digits = String(phone || "").replace(/\D/g, "");
+  if (!digits) return null;
+  const intl = digits.length === 10 ? `91${digits}` : digits;
+  const kind = item.type === "lost" ? "lost" : "found";
+  const text = `Hi! I saw your ${kind} post for "${title}" (${item.block}) on SRU Lost & Found. ${window.location.href}`;
+  return `https://wa.me/${intl}?text=${encodeURIComponent(text)}`;
 }
 
 const STORAGE_KEY = (id) => `sru_lf_token_${id}`;
@@ -14,11 +24,11 @@ const STORAGE_KEY = (id) => `sru_lf_token_${id}`;
 export default function ItemDetailPage() {
   const { id }      = useParams();
   const navigate    = useNavigate();
-  const [item, setItem]             = useState(null);
-  const [loading, setLoading]       = useState(true);
-  const [error, setError]           = useState(null);
-  const [showReport, setShowReport] = useState(false);
-  const [hasToken, setHasToken]     = useState(false);
+  const [item, setItem]               = useState(null);
+  const [loading, setLoading]         = useState(true);
+  const [error, setError]             = useState(null);
+  const [showReport, setShowReport]   = useState(false);
+  const [hasToken, setHasToken]       = useState(false);
   const [copiedPhone, setCopiedPhone] = useState(false);
   const [copiedLink, setCopiedLink]   = useState(false);
   const [imgLoaded, setImgLoaded]     = useState(false);
@@ -93,6 +103,7 @@ export default function ItemDetailPage() {
   const manageLink = hasToken
     ? `/item/${id}/manage?token=${localStorage.getItem(STORAGE_KEY(id))}`
     : null;
+  const whatsappUrl = buildWhatsAppUrl(item.contact_number, item, title);
 
   return (
     <div className="page-enter">
@@ -183,6 +194,17 @@ export default function ItemDetailPage() {
                   {copiedPhone ? "✓ Copied!" : "Copy Number"}
                 </button>
               </div>
+              {whatsappUrl && (
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-whatsapp btn-sm btn-block"
+                  style={{ marginTop: 10 }}
+                >
+                  💬 Message on WhatsApp
+                </a>
+              )}
             </div>
 
             <div className="card card-static card-body">
@@ -227,6 +249,9 @@ export default function ItemDetailPage() {
             </div>
           </aside>
         </div>
+
+        {/* Smart Opposite-Type Suggestions */}
+        <PossibleMatches item={item} />
       </div>
 
       {showReport && (

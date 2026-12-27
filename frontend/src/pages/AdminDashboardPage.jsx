@@ -7,6 +7,7 @@ import {
   deleteAdminReport,
   fetchAdminReturnedItems,
   deleteAdminReturnedItem,
+  exportAdminItemsCsv,
   isAdminTokenValid,
 } from "../api/client";
 
@@ -28,6 +29,7 @@ export default function AdminDashboardPage() {
   // Deletion modal state for items
   const [itemToDelete, setItemToDelete] = useState(null);
   const [deletingItem, setDeletingItem] = useState(false);
+  const [exportingCsv, setExportingCsv] = useState(false);
 
   // ── Reports state ────────────────────────────────────────────────────────────
   const [reports, setReports] = useState([]);
@@ -217,15 +219,42 @@ export default function AdminDashboardPage() {
     }
   };
 
-  // Duplicate posts highlighter logic
+  const handleExportCsv = async () => {
+    if (!token || exportingCsv) return;
+    setExportingCsv(true);
+    try {
+      const blob = await exportAdminItemsCsv(token, {
+        status: statusFilter || undefined,
+        type: typeFilter || undefined,
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "sru-lost-found-items.csv";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      alert("Failed to export CSV: " + (err.response?.data?.detail || err.message));
+    } finally {
+      setExportingCsv(false);
+    }
+  };
+
+  // Duplicate posts highlighter: prefers global backend flag across ALL pages,
+  // with a fallback to same-page comparison if connecting to an older backend.
   const isPossibleDuplicate = (item, allItems) => {
+    if (typeof item?.is_possible_duplicate === "boolean") {
+      return item.is_possible_duplicate;
+    }
     if (!item || !allItems || allItems.length < 2) return false;
     const cat = (item.category || "").toLowerCase();
     const blk = (item.block || "").toLowerCase();
     const rm = (item.room || "").toLowerCase();
     const dt = item.date_occurred;
 
-    const matches = allItems.filter((other) => {
+    return allItems.some((other) => {
       if (other.id === item.id) return false;
       return (
         (other.category || "").toLowerCase() === cat &&
@@ -234,7 +263,6 @@ export default function AdminDashboardPage() {
         other.date_occurred === dt
       );
     });
-    return matches.length > 0;
   };
 
   if (!token) {
@@ -317,6 +345,16 @@ export default function AdminDashboardPage() {
                   <option value="found">Found</option>
                 </select>
               </div>
+
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                style={{ marginLeft: "auto" }}
+                onClick={handleExportCsv}
+                disabled={exportingCsv}
+              >
+                {exportingCsv ? "Exporting…" : "⬇️ Export CSV"}
+              </button>
             </div>
 
             {itemsError && <div className="admin-alert admin-alert-danger">{itemsError}</div>}

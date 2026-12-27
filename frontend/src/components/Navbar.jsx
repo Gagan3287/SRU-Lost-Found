@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { NavLink, Link } from "react-router-dom";
 
-export default function Navbar() {
+export default function Navbar({ onOpenAbout }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const closeMenu = () => setMenuOpen(false);
@@ -12,6 +12,11 @@ export default function Navbar() {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+
+  const handleAboutClick = () => {
+    closeMenu();
+    if (onOpenAbout) onOpenAbout();
+  };
 
   return (
     <nav className={`navbar ${scrolled ? "navbar-scrolled" : ""}`}>
@@ -34,6 +39,9 @@ export default function Navbar() {
           <NavLink to="/found" className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}>
             <span className="nav-dot dot-found" aria-hidden="true" />
             Found Items
+          </NavLink>
+          <NavLink to="/my-posts" className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}>
+            My Posts
           </NavLink>
           <Link to="/report" className="btn-nav-cta">
             <span aria-hidden="true">＋</span> Report Item
@@ -72,6 +80,22 @@ export default function Navbar() {
           >
             <span className="nav-dot dot-found" aria-hidden="true" /> Found Items
           </NavLink>
+          <NavLink
+            to="/my-posts"
+            className={({ isActive }) => `mobile-nav-link ${isActive ? "active" : ""}`}
+            onClick={closeMenu}
+            tabIndex={menuOpen ? 0 : -1}
+          >
+            <span aria-hidden="true">🗂️</span> My Posts (This Device)
+          </NavLink>
+          <button
+            type="button"
+            className="mobile-nav-link mobile-nav-btn"
+            onClick={handleAboutClick}
+            tabIndex={menuOpen ? 0 : -1}
+          >
+            <span aria-hidden="true">ℹ️</span> About this project
+          </button>
           <Link
             to="/report"
             className="mobile-nav-link mobile-nav-cta"

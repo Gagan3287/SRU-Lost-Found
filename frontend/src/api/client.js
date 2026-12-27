@@ -102,3 +102,8 @@ export const fetchAdminReturnedItems = (token, params) =>
 export const deleteAdminReturnedItem = (token, id) =>
   client.delete(`/admin/returned-items/${id}`, authHeader(token)).then((r) => r.data);
 
+export const exportAdminItemsCsv = (token, params) =>
+  client
+    .get("/admin/items/export", { ...authHeader(token), params, responseType: "blob" })
+    .then((r) => r.data);
+

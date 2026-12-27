@@ -405,3 +405,71 @@ def test_visit_counter_increments_and_persists():
 
     after = client.get("/stats").json()
     assert after["total_visits"] == before["total_visits"] + 2
+
+
+def test_list_items_sort_and_has_photo():
+    db = TestingSessionLocal()
+    try:
+        older = Item(
+            type=ItemType.found,
+            category="Bottles",
+            block="Canteen",
+            date_occurred=datetime.now(IST).date() - timedelta(days=3),
+            time_occurred="08:00 AM",
+            contact_number="9876543210",
+            description="OlderPhotoItemTest",
+            image_url="https://res.cloudinary.com/demo/image/upload/sample.jpg",
+            status=ItemStatus.active,
+            created_at=datetime.now(timezone.utc) - timedelta(days=3),
+            expires_at=datetime.now(timezone.utc) + timedelta(days=7),
+        )
+        newer = Item(
+            type=ItemType.found,
+            category="Bottles",
+            block="Canteen",
+            date_occurred=datetime.now(IST).date(),
+            time_occurred="11:00 AM",
+            contact_number="9876543210",
+            description="NewerNoPhotoItemTest",
+            image_url=None,
+            status=ItemStatus.active,
+            created_at=datetime.now(timezone.utc),
+            expires_at=datetime.now(timezone.utc) + timedelta(days=10),
+        )
+        db.add_all([older, newer])
+        db.commit()
+        older_id, newer_id = str(older.id), str(newer.id)
+
+        with_photo = client.get("/items", params={"has_photo": "true", "search": "ItemTest"}).json()
+        assert any(i["id"] == older_id for i in with_photo["items"])
+        assert all(i["id"] != newer_id for i in with_photo["items"])
+
+        oldest_first = client.get("/items", params={"sort": "oldest", "category": "Bottles", "block": "Canteen"}).json()
+        ids = [i["id"] for i in oldest_first["items"]]
+        assert ids.index(older_id) < ids.index(newer_id)
+    finally:
+        db.close()
+
+
+def test_admin_global_duplicates_and_csv_export(admin_creds):
+    headers = {"Authorization": f"Bearer {admin_creds['token']}"}
+    a = post_item(category="Keys", block="Parking", room="SlotA").json()
+    b = post_item(category="Keys", block="Parking", room="SlotA").json()
+
+    listed = client.get("/admin/items", params={"limit": 100}, headers=headers).json()["items"]
+    item_a = next(i for i in listed if i["id"] == a["id"])
+    item_b = next(i for i in listed if i["id"] == b["id"])
+    assert item_a["is_possible_duplicate"] is True
+    assert item_b["is_possible_duplicate"] is True
+
+    # Confirm cross-page detection works even when limit=1
+    page1 = client.get("/admin/items", params={"limit": 1, "page": 1}, headers=headers).json()["items"]
+    assert page1[0]["is_possible_duplicate"] is True
+
+    # Confirm CSV export works and requires auth
+    assert client.get("/admin/items/export").status_code == 401
+    csv_resp = client.get("/admin/items/export", headers=headers)
+    assert csv_resp.status_code == 200
+    assert "text/csv" in csv_resp.headers.get("content-type", "")
+    assert "possible_duplicate" in csv_resp.text
+    assert a["id"] in csv_resp.text

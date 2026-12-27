@@ -19,6 +19,8 @@ export default function ItemsPage({ type }) {
   const [blockOption, setBlockOption] = useState(isPredefined ? initialBlock : "Others");
   const [customBlock, setCustomBlock] = useState(isPredefined ? "" : initialBlock);
   const [category, setCategory] = useState(qp.get("category") || "");
+  const [sort, setSort] = useState(qp.get("sort") || "newest");
+  const [hasPhoto, setHasPhoto] = useState(qp.get("has_photo") === "true");
 
   useEffect(() => {
     const p = new URLSearchParams(location.search);
@@ -40,10 +42,12 @@ export default function ItemsPage({ type }) {
     setCustomBlock("");
     setCategory("");
     setSearch("");
+    setSort("newest");
+    setHasPhoto(false);
   };
 
   const blockQuery = blockOption === "Others" ? customBlock : blockOption;
-  const hasFilters = Boolean(blockOption || category || search);
+  const hasFilters = Boolean(blockOption || category || search || hasPhoto || sort !== "newest");
   const isLost = type === "lost";
 
   return (
@@ -103,6 +107,27 @@ export default function ItemsPage({ type }) {
                 />
               )}
 
+              <select
+                className="form-select"
+                value={sort}
+                onChange={(e) => setSort(e.target.value)}
+                aria-label="Sort items"
+              >
+                <option value="newest">Newest first</option>
+                <option value="oldest">Oldest first</option>
+                <option value="date_desc">Latest incident date</option>
+                <option value="date_asc">Earliest incident date</option>
+              </select>
+
+              <button
+                type="button"
+                className={`photo-filter-pill ${hasPhoto ? "active" : ""}`}
+                onClick={() => setHasPhoto((v) => !v)}
+                aria-pressed={hasPhoto}
+              >
+                📷 Has Photo
+              </button>
+
               {hasFilters && (
                 <button className="filter-clear" onClick={clearFilters}>✕ Reset</button>
               )}
@@ -135,7 +160,14 @@ export default function ItemsPage({ type }) {
           </div>
         </div>
 
-        <ItemFeed type={type} block={blockQuery} category={category} search={search} />
+        <ItemFeed
+          type={type}
+          block={blockQuery}
+          category={category}
+          search={search}
+          sort={sort}
+          hasPhoto={hasPhoto}
+        />
       </div>
     </div>
   );

@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { fetchStats } from "../api/client";
 import StatsCounter from "../components/StatsCounter";
 import SearchBar from "../components/SearchBar";
+import LatestTicker from "../components/LatestTicker";
 import FAQWidget from "../components/FAQWidget";
 
 const QUICK_CATEGORIES = [
@@ -158,6 +159,9 @@ export default function HeroPage() {
           </p>
         </div>
       </section>
+
+      {/* ── Live Auto-Scrolling Latest 5 Combined Reports ── */}
+      <LatestTicker />
 
       {/* ── How it works ── */}
       <section className="section">

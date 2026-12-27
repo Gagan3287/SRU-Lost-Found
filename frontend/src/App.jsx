@@ -1,6 +1,7 @@
 import { BrowserRouter, Link, Route, Routes } from "react-router-dom";
 import ScrollToTop from "./components/ScrollToTop";
 import Navbar from "./components/Navbar";
+import MobileBottomNav from "./components/MobileBottomNav";
 import HeroPage from "./pages/HeroPage";
 import ItemsPage from "./pages/ItemsPage";
 import ItemDetailPage from "./pages/ItemDetailPage";
@@ -61,6 +62,7 @@ export default function App() {
         </Routes>
       </main>
       <Footer />
+      <MobileBottomNav />
     </BrowserRouter>
   );
 }

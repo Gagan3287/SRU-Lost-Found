@@ -51,13 +51,24 @@ def run_cleanup():
         db.commit()
 
         # Best-effort Cloudinary cleanup after DB commit
+        images_deleted = 0
+        images_failed = 0
         for url in image_urls:
             try:
-                delete_image(url)
+                if delete_image(url):
+                    images_deleted += 1
+                else:
+                    images_failed += 1
             except Exception as exc:
+                images_failed += 1
                 logger.warning("[Cleanup] Failed to delete Cloudinary image %s: %s", url, exc)
 
-        print(f"[Cleanup] Cleared {items_count} item(s), {returned_count} returned item(s), and {reports_count} report(s) at {now.isoformat()}")
+        failed_note = f" ({images_failed} failed)" if images_failed else ""
+        print(
+            f"[Cleanup] Deleted {items_count} item(s), {returned_count} returned_item(s), "
+            f"{reports_count} report(s), and {images_deleted} Cloudinary image(s){failed_note} "
+            f"at {now.isoformat()}"
+        )
     except Exception as exc:
         db.rollback()
         print(f"[Cleanup] ERROR: {exc}", file=sys.stderr)
@@ -67,5 +78,6 @@ def run_cleanup():
 
 
 if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     run_cleanup()
 

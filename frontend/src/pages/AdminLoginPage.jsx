@@ -15,6 +15,8 @@ export default function AdminLoginPage() {
   // Prevent search engines from indexing this admin-only page
   useEffect(() => {
     let metaRobots = document.querySelector('meta[name="robots"]');
+    const created = !metaRobots;
+    const previousContent = metaRobots ? metaRobots.getAttribute("content") : null;
     if (!metaRobots) {
       metaRobots = document.createElement("meta");
       metaRobots.setAttribute("name", "robots");
@@ -22,7 +24,13 @@ export default function AdminLoginPage() {
     }
     metaRobots.setAttribute("content", "noindex, nofollow");
     return () => {
-      metaRobots.setAttribute("content", "index, follow");
+      if (created) {
+        metaRobots.remove();
+      } else if (previousContent !== null) {
+        metaRobots.setAttribute("content", previousContent);
+      } else {
+        metaRobots.removeAttribute("content");
+      }
     };
   }, []);
 

@@ -27,7 +27,7 @@ Every semester, students lose (and find) countless items around campus — ID ca
 - 🔍 **Search & filter** — by category, block, or keyword across all active posts
 - ✅ **Resolve safely** — a private, tokenized link lets only the original poster mark an item as returned
 - 🛡️ **Report misuse** — flag prank calls or unusual contact-number behavior
-- 🧹 **Self-cleaning** — posts automatically expire and clear out after 10 days to keep the platform clutter-free
+- 🧹 **Self-cleaning** — posts automatically expire and clear out after 30 days to keep the platform clutter-free
 
 Built as a real, deployed tool for SR University — not just a demo.
 
@@ -41,7 +41,7 @@ Built as a real, deployed tool for SR University — not just a demo.
 | **Smart location tagging** | Block dropdown dynamically loads real room numbers per block, with manual entry and "None" fallback for open areas |
 | **Zero-login MVP** | No signup required to report or browse — contact numbers are visible directly, keeping friction low |
 | **Secure resolve flow** | Each post gets a private `manage_token` link — only the poster can mark their own item resolved, preventing prank deletions |
-| **Auto-expiry** | Items are automatically purged 10 days after posting via a scheduled Render Cron Job, keeping the database lean |
+| **Auto-expiry** | Items are automatically purged 30 days after posting via a scheduled Render Cron Job, keeping the database lean |
 | **Admin dashboard** | Hidden, authenticated admin panel to moderate posts, review "unusual behaviour" reports, and catch duplicate/prank listings |
 | **Abuse reporting** | Students can flag a contact number for harassment or prank calls directly from an item's detail page |
 | **FAQ assistant** | Lightweight in-app help widget answering common "how do I…" questions |

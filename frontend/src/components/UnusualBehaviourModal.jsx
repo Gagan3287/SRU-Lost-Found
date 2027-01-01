@@ -23,8 +23,8 @@ export default function UnusualBehaviourModal({ item, onClose }) {
         description: description.trim(),
       });
       setDone(true);
-    } catch {
-      setError("Failed to submit report. Please try again.");
+    } catch (err) {
+      setError(err?.response?.data?.detail || "Failed to submit report. Please try again.");
       setLoading(false);
     }
   };
@@ -65,6 +65,7 @@ export default function UnusualBehaviourModal({ item, onClose }) {
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="What happened? (min. 10 characters)"
                 rows={4}
+                maxLength={2000}
                 required
               />
             </div>

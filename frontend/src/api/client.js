@@ -1,6 +1,27 @@
 import axios from "axios";
 
-const BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
+const envBaseUrl = import.meta.env.VITE_API_BASE_URL;
+if (!envBaseUrl && import.meta.env.PROD) {
+  console.warn(
+    "[SRU Lost & Found] VITE_API_BASE_URL is not set in this production build; falling back to http://localhost:8000."
+  );
+}
+const BASE_URL = envBaseUrl || "http://localhost:8000";
+
+export function isAdminTokenValid(token) {
+  if (!token || typeof token !== "string") return false;
+  try {
+    const parts = token.split(".");
+    if (parts.length !== 3) return false;
+    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64 + "=".repeat((4 - (base64.length % 4)) % 4);
+    const payload = JSON.parse(atob(padded));
+    if (!payload?.exp) return false;
+    return payload.exp * 1000 > Date.now();
+  } catch {
+    return false;
+  }
+}
 
 const client = axios.create({
   baseURL: BASE_URL,
@@ -50,6 +71,9 @@ export const resolveItem = (id, payload) =>
 export const fetchStats = () =>
   client.get("/stats", { headers: { "Cache-Control": "no-store" } }).then((r) => r.data);
 
+export const recordVisit = () =>
+  client.post("/stats/visit").then((r) => r.data);
+
 // ─── Reports ─────────────────────────────────────────────────────────────────
 
 export const createReport = (payload) =>
@@ -77,4 +101,9 @@ export const fetchAdminReturnedItems = (token, params) =>
 
 export const deleteAdminReturnedItem = (token, id) =>
   client.delete(`/admin/returned-items/${id}`, authHeader(token)).then((r) => r.data);
+
+export const exportAdminItemsCsv = (token, params) =>
+  client
+    .get("/admin/items/export", { ...authHeader(token), params, responseType: "blob" })
+    .then((r) => r.data);
 

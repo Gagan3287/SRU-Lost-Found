@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import (
     Column, String, Text, Date, DateTime, Enum as SAEnum,
-    Index, func, types, ForeignKey,
+    Index, Integer, func, types, ForeignKey,
 )
 from sqlalchemy.orm import relationship
 
@@ -78,13 +78,14 @@ class Item(Base):
     description    = Column(Text,       nullable=True)
     image_url      = Column(String(512),nullable=True)
 
-    status          = Column(SAEnum(ItemStatus), nullable=False, default=ItemStatus.active, index=True)
+    status          = Column(SAEnum(ItemStatus), nullable=False, default=ItemStatus.active, server_default="active", index=True)
     claimer_roll_no = Column(String(32), nullable=True)
     claimer_contact = Column(String(20), nullable=True)
 
     created_at = Column(
         DateTime(timezone=True),
         nullable=False,
+        server_default=func.now(),
         default=lambda: datetime.now(timezone.utc),
         index=True,
     )
@@ -98,9 +99,10 @@ class Item(Base):
     )
 
     def __init__(self, **kwargs):
-        if "expires_at" not in kwargs:
-            created = kwargs.get("created_at", datetime.now(timezone.utc))
-            kwargs["expires_at"] = created + timedelta(days=10)
+        created = kwargs.get("created_at") or datetime.now(timezone.utc)
+        kwargs["created_at"] = created
+        if "expires_at" not in kwargs or kwargs["expires_at"] is None:
+            kwargs["expires_at"] = created + timedelta(days=30)
         super().__init__(**kwargs)
 
 
@@ -148,16 +150,26 @@ class ReturnedItem(Base):
     resolved_at      = Column(
         DateTime(timezone=True),
         nullable=False,
+        server_default=func.now(),
         default=lambda: datetime.now(timezone.utc),
         index=True,
     )
     expires_at       = Column(DateTime(timezone=True), nullable=False, index=True)
 
     def __init__(self, **kwargs):
-        if "resolved_at" not in kwargs:
-            kwargs["resolved_at"] = datetime.now(timezone.utc)
-        if "expires_at" not in kwargs:
-            res = kwargs.get("resolved_at") or datetime.now(timezone.utc)
-            kwargs["expires_at"] = res + timedelta(days=10)
+        resolved = kwargs.get("resolved_at") or datetime.now(timezone.utc)
+        kwargs["resolved_at"] = resolved
+        if "expires_at" not in kwargs or kwargs["expires_at"] is None:
+            kwargs["expires_at"] = resolved + timedelta(days=30)
         super().__init__(**kwargs)
+
+
+# ── Stats Counter Model ────────────────────────────────────────────────────
+class StatsCounter(Base):
+    """Permanent monotonic counters for resolved/reunited items and site visits."""
+    __tablename__ = "stats_counter"
+
+    id             = Column(Integer, primary_key=True)
+    total_reunited = Column(Integer, nullable=False, default=0, server_default="0")
+    total_visits   = Column(Integer, nullable=False, default=0, server_default="0")
 

@@ -1,4 +1,5 @@
 import os
+import secrets
 import time
 from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Optional
@@ -9,7 +10,7 @@ from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from passlib.context import CryptContext
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
-security = HTTPBearer()
+security = HTTPBearer(auto_error=False)
 
 ALGORITHM = "HS256"
 DEFAULT_TOKEN_EXPIRE_HOURS = 12
@@ -56,17 +57,42 @@ def create_admin_access_token(username: str, expires_delta: Optional[timedelta] 
     return encoded_jwt
 
 
+def _get_client_ip(request: Request) -> str:
+    """
+    Determine client IP safely behind Render's reverse proxy.
+    Uses the right-most X-Forwarded-For entry (added by the trusted proxy)
+    instead of the left-most entry, which clients can spoof.
+    Falls back to request.client.host for local dev / direct connections.
+    """
+    forwarded_for = request.headers.get("x-forwarded-for")
+    if forwarded_for:
+        parts = [p.strip() for p in forwarded_for.split(",") if p.strip()]
+        if parts:
+            return parts[-1]
+    return request.client.host if request.client else "unknown"
+
+
+def _prune_stale_attempts(now: float) -> None:
+    """Remove expired attempt timestamps and empty IP keys to cap memory usage."""
+    cutoff = now - LOCKOUT_WINDOW_SECONDS
+    stale_ips = []
+    for ip, attempts in FAILED_LOGIN_ATTEMPTS.items():
+        valid = [t for t in attempts if t > cutoff]
+        if valid:
+            FAILED_LOGIN_ATTEMPTS[ip] = valid
+        else:
+            stale_ips.append(ip)
+    for ip in stale_ips:
+        FAILED_LOGIN_ATTEMPTS.pop(ip, None)
+
+
 def check_rate_limit(request: Request):
     """Enforces rate-limiting of failed login attempts per client IP."""
-    client_ip = request.client.host if request.client else "unknown"
+    client_ip = _get_client_ip(request)
     now = time.time()
-    cutoff = now - LOCKOUT_WINDOW_SECONDS
+    _prune_stale_attempts(now)
 
-    attempts = FAILED_LOGIN_ATTEMPTS.get(client_ip, [])
-    # Filter attempts within window
-    valid_attempts = [t for t in attempts if t > cutoff]
-    FAILED_LOGIN_ATTEMPTS[client_ip] = valid_attempts
-
+    valid_attempts = FAILED_LOGIN_ATTEMPTS.get(client_ip, [])
     if len(valid_attempts) >= MAX_FAILED_ATTEMPTS:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
@@ -76,22 +102,26 @@ def check_rate_limit(request: Request):
 
 def record_failed_login(request: Request):
     """Records a failed login attempt for the client IP."""
-    client_ip = request.client.host if request.client else "unknown"
+    client_ip = _get_client_ip(request)
     now = time.time()
-    if client_ip not in FAILED_LOGIN_ATTEMPTS:
-        FAILED_LOGIN_ATTEMPTS[client_ip] = []
-    FAILED_LOGIN_ATTEMPTS[client_ip].append(now)
+    _prune_stale_attempts(now)
+    FAILED_LOGIN_ATTEMPTS.setdefault(client_ip, []).append(now)
 
 
 def clear_failed_logins(request: Request):
     """Clears failed login attempts for the client IP after successful login."""
-    client_ip = request.client.host if request.client else "unknown"
-    if client_ip in FAILED_LOGIN_ATTEMPTS:
-        FAILED_LOGIN_ATTEMPTS.pop(client_ip, None)
+    client_ip = _get_client_ip(request)
+    FAILED_LOGIN_ATTEMPTS.pop(client_ip, None)
 
 
-def get_current_admin(credentials: HTTPAuthorizationCredentials = Depends(security)) -> str:
+def get_current_admin(credentials: Optional[HTTPAuthorizationCredentials] = Depends(security)) -> str:
     """Dependency that validates JWT from Bearer token for protected admin endpoints."""
+    if credentials is None or not credentials.credentials:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Not authenticated",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     token = credentials.credentials
     secret = get_admin_jwt_secret()
 
@@ -107,8 +137,8 @@ def get_current_admin(credentials: HTTPAuthorizationCredentials = Depends(securi
             )
         
         # Verify matching ADMIN_USERNAME if configured
-        expected_user = os.getenv("ADMIN_USERNAME", "admin")
-        if username != expected_user:
+        expected_user = os.getenv("ADMIN_USERNAME", "admin").strip()
+        if not secrets.compare_digest(username.strip(), expected_user):
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid credentials",

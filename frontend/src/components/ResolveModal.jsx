@@ -8,13 +8,20 @@ export default function ResolveModal({ item, manageToken, onClose, onResolved })
   const [error, setError]                   = useState(null);
 
   const handleResolve = async () => {
+    const cleanRoll = claimerRollNo.trim();
+    const cleanContact = claimerContact.trim();
+    if (cleanContact && !/^\d{10,15}$/.test(cleanContact)) {
+      setError("Claimer contact must be 10–15 digits.");
+      return;
+    }
+
     setLoading(true);
     setError(null);
     try {
       await resolveItem(item.id, {
         manage_token: manageToken,
-        claimer_roll_no:  claimerRollNo  || null,
-        claimer_contact:  claimerContact || null,
+        claimer_roll_no:  cleanRoll || null,
+        claimer_contact:  cleanContact || null,
       });
       onResolved();
     } catch (e) {

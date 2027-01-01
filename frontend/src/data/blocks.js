@@ -26,6 +26,11 @@ export const BLOCKS = [
   "Gym",
   "Rock Garden",
   "Ground",
+  "Parking",
+  "Green Dabba 1",
+  "Green Dabba 2",
+  "Green Dabba 3",
+  "Canteen",
   "Others",
 ];
 
@@ -60,5 +65,10 @@ export const BLOCK_ROOMS = {
   "Gym": [],
   "Rock Garden": [],
   "Ground": [],
+  "Parking": [],
+  "Green Dabba 1": [],
+  "Green Dabba 2": [],
+  "Green Dabba 3": [],
+  "Canteen": [],
   "Others": [],
 };

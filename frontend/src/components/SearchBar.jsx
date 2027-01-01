@@ -6,6 +6,10 @@ export default function SearchBar({ value, onChange, placeholder = "Search by it
 
   useEffect(() => { setLocal(value || ""); }, [value]);
 
+  useEffect(() => () => {
+    clearTimeout(timer.current);
+  }, []);
+
   const handleChange = (e) => {
     setLocal(e.target.value);
     clearTimeout(timer.current);

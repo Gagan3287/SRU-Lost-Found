@@ -4,6 +4,8 @@ const LINKS = {
   linkedin: "https://www.linkedin.com/in/vengala-gagan-176a9433a/",
   portfolio: "https://vengala-gagan.vercel.app/",
   github: "https://github.com/Gagan3287",
+  issues: "https://github.com/Gagan3287/SRU-Lost-Found/issues",
+  campus3d: "https://sr-university-3d.vercel.app/",
 };
 
 export default function AboutModal({ open, onClose, totalVisits }) {
@@ -59,12 +61,29 @@ export default function AboutModal({ open, onClose, totalVisits }) {
           </p>
 
           <p>
-            Spotted a bug, wrong room number, or missing campus spot?{" "}
-            <a href={LINKS.github} target="_blank" rel="noopener noreferrer" className="about-inline-link">
-              Share it on GitHub
+            Can&apos;t upload a photo or is the website not responding? Reach out and express your
+            issue on{" "}
+            <a href={LINKS.issues} target="_blank" rel="noopener noreferrer" className="about-inline-link">
+              GitHub Issues
             </a>
             .
           </p>
+
+          <a
+            href={LINKS.campus3d}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="about-project-card"
+          >
+            <div className="about-project-icon" aria-hidden="true">🏫</div>
+            <div className="about-project-text">
+              <div className="about-project-title">SR University in 3D</div>
+              <div className="about-project-desc">
+                Check out my interactive 3D demonstration of the SR University campus.
+              </div>
+            </div>
+            <span className="about-project-arrow" aria-hidden="true">↗</span>
+          </a>
 
           <p className="about-tip">
             Search by item, brand, room, or block. Tap a category pill to filter fast, upload an

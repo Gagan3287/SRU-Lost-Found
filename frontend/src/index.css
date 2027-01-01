@@ -2473,6 +2473,61 @@ button { cursor: pointer; font-family: inherit; }
 }
 .about-inline-link:hover { color: var(--teal-dark); }
 
+.about-project-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, #F0F5FF 0%, #E8FAF5 100%);
+  border: 1px solid var(--border);
+  text-decoration: none;
+  transition: transform var(--transition), box-shadow var(--transition), border-color var(--transition);
+}
+.about-project-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-sm);
+  border-color: var(--teal);
+}
+.about-project-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: #FFFFFF;
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  flex-shrink: 0;
+}
+.about-project-text {
+  flex: 1;
+  min-width: 0;
+}
+.about-project-title {
+  font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--navy-dark);
+}
+.about-project-desc {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+.about-project-arrow {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--navy);
+  flex-shrink: 0;
+  transition: transform var(--transition);
+}
+.about-project-card:hover .about-project-arrow {
+  transform: translate(2px, -2px);
+  color: var(--teal-dark);
+}
+
 .about-tip {
   background: var(--off-white);
   border: 1px solid var(--border-subtle);
